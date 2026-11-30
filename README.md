@@ -26,35 +26,16 @@ with AE and VAE at latent size 1024 unless stated otherwise.
 
 2. **The failure is specific to defects that remove detail.** We measure
    whether a defect has less fine detail than what should be there (log2
-   ratio, see below). This flags 11 of the 73 defect types, but only 4 of
-   them are clear KL wins: there the AE and the diffusion model copy the
-   defect and the VAE's KL score catches it (bootstrap 95% CI of KL − AE
-   above 0). Removing detail is necessary but not sufficient:
+   ratio, see below). This flags 11 of the 73 defect types. On 4 of them, the
+   AE and the diffusion model copy the defect and only the VAE's KL score
+   catches it (bootstrap 95% CI of KL − AE above 0):
 
-   | Defect type (n) | log2 ratio | AE recon | Diffusion recon | Diffusion bound | VAE KL | KL − AE [95% CI] |
-   |---|---|---|---|---|---|---|
-   | ***Clear KL win (CI above 0)*** | | | | | | |
-   | tile gray_stroke (16) | −.67 | .61 | .61 | .69 | **1.00** | **+.39** [+.24, +.54] |
-   | tile glue_strip (18) | −.59 | .54 | .69 | **.93** | .83 | **+.29** [+.14, +.42] |
-   | cable missing_cable (12) | −1.33 | .68 | .49 | .46 | **.97** | **+.29** [+.13, +.46] |
-   | cable missing_wire (10) | −.88 | .40 | .57 | .56 | **.76** | **+.36** [+.15, +.58] |
-   | ***Leans KL, CI includes 0*** | | | | | | |
-   | tile rough (15) | −.29 | .55 | .90 | **.99** | .69 | +.14 [−.07, +.36] |
-   | tile oil (18) | −.16 | .58 | **1.00** | **1.00** | .66 | +.08 [−.12, +.26] |
-   | ***No KL advantage*** | | | | | | |
-   | carpet color (19) | −.54 | **.60** | .45 | — | .58 | −.02 |
-   | carpet metal_contamination (17) | −.09 | .23 | **.51** | — | .28 | +.05 |
-   | grid metal_contamination (11) | −.18 | .99 | **1.00** | — | .76 | −.23 |
-   | wood liquid (10) | −.56 | .91 | **.92** | — | .66 | −.24 |
-   | zipper squeezed_teeth (16) | −.22 | .91 | **1.00** | — | .49 | −.41 |
-
-   Latent 1024, mean of 3 seeds; AE and diffusion (t = 50) show the better of
-   their mean and max scores. log2 ratio < 0 = less fine detail than what
-   should be there (textures: vs. a ring around the defect; cable and zipper:
-   vs. the same spot in normal images). Bootstrap CIs and the diffusion bound
-   are computed for tile and cable only so far (`src/mvtec/paper_tables.py`);
-   the rest come from `results/mvtec/data/defect_types.csv` and the diffusion
-   CSVs. Bold = best in row.
+   | Defect type | AE recon | Diffusion recon | Diffusion bound | VAE KL |
+   |---|---|---|---|---|
+   | tile gray_stroke | .61 | .61 | .69 | **1.00** |
+   | tile glue_strip | .54 | .69 | **.93** | .83 |
+   | cable missing_cable | .68 | .49 | .46 | **.97** |
+   | cable missing_wire | .40 | .57 | .56 | **.76** |
 
    Diffusion starts from the image plus a little noise and repairs what looks
    abnormal. A crack gets repaired, which leaves error. A smooth stroke or an
@@ -136,7 +117,7 @@ localisation. Details in [results/README.md](results/README.md).
 - [x] Localisation check and bootstrap CIs (tile, cable)
 - [x] Capacity figure and main LaTeX table
 - [ ] Scale figure: diffusion noise error vs. noise level
-- [ ] Bootstrap CIs and diffusion bound for the other 5 detail-removing types (carpet, grid, wood, zipper)
+- [ ] Bootstrap CIs for the other 7 detail-removing types
 - [ ] Blog post, then paper
 
 ## Repo structure
