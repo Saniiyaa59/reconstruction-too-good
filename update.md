@@ -27,23 +27,36 @@ Source: README finding 1 (`src/mvtec/diffusion_experiments.py`, `src/mvtec/vae_e
 
 ---
 
-## 2. The 4 detail-removing types, with confidence intervals
+## 2. Detail-removing types: 11 flagged, 4 clear KL wins
+
+The detail measure flags 11 of the 73 defect types as removing detail, but only
+4 are clear KL wins (KL − AE CI above 0). Removing detail is necessary but not
+sufficient.
 
 Bootstrap over test images (1000 resamples, 3 seeds averaged). KL − AE uses a
-**paired** bootstrap (both methods scored on the same resampled images). On all
-4 types the KL − AE CI is above 0. AE and diffusion get the better of their
-mean/max score, which favours them.
+**paired** bootstrap (both methods scored on the same resampled images). AE and
+diffusion get the better of their mean/max score, which favours them.
 
-| Defect type (n) | AE | VAE KL | Diffusion recon (t = 50) | Diffusion bound | KL − AE [95% CI] |
-|---|---|---|---|---|---|
-| tile gray_stroke (16) | .61 | **1.00** | .61 | .69 | **+.39** [+.24, +.54] |
-| tile glue_strip (18) | .54 | .83 | .69 | **.93** | **+.29** [+.14, +.42] |
-| cable missing_cable (12) | .68 | **.97** | .49 | .46 | **+.29** [+.13, +.46] |
-| cable missing_wire (10) | .40 | **.76** | .57 | .56 | **+.36** [+.15, +.58] |
+| Defect type (n) | log2 ratio | AE | VAE KL | Diffusion recon (t = 50) | Diffusion bound | KL − AE [95% CI] |
+|---|---|---|---|---|---|---|
+| ***Clear KL win (CI above 0)*** | | | | | | |
+| tile gray_stroke (16) | −.67 | .61 | **1.00** | .61 | .69 | **+.39** [+.24, +.54] |
+| tile glue_strip (18) | −.59 | .54 | .83 | .69 | **.93** | **+.29** [+.14, +.42] |
+| cable missing_cable (12) | −1.33 | .68 | **.97** | .49 | .46 | **+.29** [+.13, +.46] |
+| cable missing_wire (10) | −.88 | .40 | **.76** | .57 | .56 | **+.36** [+.15, +.58] |
+| ***Leans KL, CI includes 0*** | | | | | | |
+| tile rough (15) | −.29 | .55 | .69 | .90 | **.99** | +.14 [−.07, +.36] |
+| tile oil (18) | −.16 | .58 | .66 | **1.00** | **1.00** | +.08 [−.12, +.26] |
+| ***No KL advantage*** | | | | | | |
+| carpet color (19) | −.54 | **.60** | .58 | .45 | — | −.02 |
+| carpet metal_contamination (17) | −.09 | .23 | .28 | **.51** | — | +.05 |
+| grid metal_contamination (11) | −.18 | .99 | .76 | **1.00** | — | −.23 |
+| wood liquid (10) | −.56 | .91 | .66 | **.92** | — | −.24 |
+| zipper squeezed_teeth (16) | −.22 | .91 | .49 | **1.00** | — | −.41 |
 
-*Models:* per-category AE and VAE at latent 1024 and diffusion (recon at t = 50, bound over 20 noise levels), 3 seeds each; AUROC and CIs averaged over seeds. AE and diffusion show the better of `mean`/`max` on each row, VAE uses `kl_max`.
+*Models:* per-category AE and VAE at latent 1024 and diffusion (recon at t = 50, bound over 20 noise levels), 3 seeds each; AUROC and CIs averaged over seeds. AE and diffusion show the better of `mean`/`max` on each row, VAE uses `kl_max`. log2 ratio < 0 = less fine detail than what should be there.
 
-Source: Table 1(a) in [`results/mvtec/paper_tables.tex`](results/mvtec/paper_tables.tex) (`src/mvtec/paper_tables.py`).
+Source: tile and cable rows from Table 1(a) and Table 2 in [`results/mvtec/paper_tables.tex`](results/mvtec/paper_tables.tex) (`src/mvtec/paper_tables.py`); the other 5 from `results/mvtec/data/defect_types.csv` and the diffusion CSVs. CIs and the bound for those 5 still need the saved models on the SCC.
 
 **Why reconstruction misses them:** diffusion repairs what looks abnormal. A
 crack gets repaired and leaves error; a smooth stroke or an empty cable slot
