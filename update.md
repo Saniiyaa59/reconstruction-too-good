@@ -1,4 +1,4 @@
-# Office hours update
+# update
 
 Last time: defect complexity measure and AE/VAE sweeps.
 Since then: diffusion on all 15 categories (3 seeds), localization check,
@@ -102,7 +102,7 @@ Source: `src/common/diffusion.py` (`noise_error_set`, `bound_weight`); numbers i
 
 ---
 
-## Backup (only if asked)
+## Extra
 
 **Capacity:** on cable, as the AE's latent grows, AUROC on missing_cable falls
 .98 → .58 and on missing_wire .61 → .38. KL beats the AE on all 4 types from latent 256 up.
