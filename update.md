@@ -51,15 +51,41 @@ already looks like plain normal surface, so it is kept.
 
 ![Diffusion denoising, tile gray_stroke](results/mvtec/diffusion/defect_tile_gray_stroke_denoise.png)
 
+**Raising the noise level doesn't fix it.** In the figure above, diffusion fails on
+gray_stroke in two different ways depending on t:
+
+| t | what diffusion does (denoised columns) | result (error columns) |
+|---|---|---|
+| low (50, 100) | **keeps** the stroke | no error at the defect → missed |
+| high (500) | **removes** the stroke, but also repaints all the normal speckle with a new pattern | error everywhere (scale 0.002 → 0.035), so the defect doesn't stand out |
+
+At low noise diffusion keeps the stroke; at high noise it removes it but repaints
+all the normal texture too, so the error is just as high on normal images. Per-noise-level
+AUROC is in the backup section.
+
 Backup: [cable missing_cable denoising](results/mvtec/diffusion/defect_cable_missing_cable_denoise.png)
 
 ---
 
 ## 3. Localization: does the score come from the defect?
 
-Image AUROC doesn't say *why* an image scored high. Check: does the hottest
-8×8 cell of each map contain defect pixels? Chance = share of cells touching
-the defect.
+Image AUROC only says *whether* a defective image scores higher than a normal one,
+not *why*. A model could score an image high because of some unrelated patch.
+This checks whether the score actually comes from the defect.
+
+**How the hit rate works:**
+1. Take a defective test image's anomaly map (error map, KL map, or noise-error map).
+2. Average it down to the 8×8 grid (each cell = a 16×16 block), so every map is compared at the same resolution.
+3. Find the single hottest cell. This is the spot the `max` / `kl_max` scores read.
+4. **Hit** = that cell contains defect pixels (from the ground-truth mask).
+5. **Hit rate** = share of defect images with a hit, averaged over 3 seeds.
+
+**Chance** = the hit rate a randomly placed peak would get = the share of cells
+touching the defect, averaged over images. A big defect touches many cells, so
+chance is higher; a hit rate means something only next to its chance level.
+
+Read the table as: KL's hottest cell lands on the gray stroke in 100% of images (chance 12%);
+the AE's lands there in 33%.
 
 | Defect type | AE error | VAE KL | Diffusion recon | Diffusion bound | chance |
 |---|---|---|---|---|---|
@@ -99,10 +125,38 @@ Source: `src/common/diffusion.py` (`noise_error_set`, `bound_weight`); numbers i
 2. The "detail removed" rule was set after looking at the data. How should I
    validate or frame it?
 3. Why might the diffusion bound localize gray_stroke well but score it only moderately?
+4. **MVTec AD 2 as a held-out test?** Freeze the detail rule now and predict, on
+   unseen data, which defects KL catches and reconstruction misses. That would
+   answer the "rule set after looking at the data" concern. Costs: full retraining
+   (8 categories × AE/VAE/diffusion × 3 seeds), high-resolution images downsampled
+   to 128×128, ground truth only for `test_public`, and per-defect-type labels may
+   not exist (the per-image detail ratio would still work). Worth it, or do the
+   cheaper synthetic smooth-patch test first?
+5. **Choosing t = 50 and latent 1024.** t = 50 is the best noise level on the test
+   set (.92, falling steadily to .77 at t = 500); validation has only normal
+   images, so t can't be picked by AUROC there. Latent 1024 is a middle setting
+   (AE average .80–.83 across latents). Is picking t on test results acceptable
+   if stated, or should I fix it another way (e.g. lowest t, or by validation
+   noise-prediction loss)?
 
 ---
 
 ## Extra
+
+**Diffusion reconstruction at each noise level** (image AUROC):
+
+| Defect type | t = 50 | t = 100 | t = 250 | t = 500 |
+|---|---|---|---|---|
+| tile gray_stroke | .61 | .61 | .43 | .48 |
+| tile glue_strip | .69 | .64 | .59 | .65 |
+| cable missing_cable | .49 | .51 | .61 | **.83** |
+| cable missing_wire | .57 | .51 | .48 | .49 |
+| *tile crack (contrast)* | *1.00* | *.93* | *.65* | *.61* |
+| *all 15 categories* | ***.92*** | *.90* | *.84* | *.77* |
+
+*Models:* per-category diffusion, 3 seeds averaged; better of `mean`/`max` per row (per category for the last row).
+Higher t only helps missing_cable (the missing cable gets repainted), and even there KL (.97) is better.
+t = 50 was picked because it is best overall on the test set (validation has no defects).
 
 **Capacity:** on cable, as the AE's latent grows, AUROC on missing_cable falls
 .98 → .58 and on missing_wire .61 → .38. KL beats the AE on all 4 types from latent 256 up.
