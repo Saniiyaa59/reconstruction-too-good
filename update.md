@@ -8,6 +8,32 @@ All numbers: image AUROC, MVTec AD at 128×128, mean of 3 seeds, AE and VAE at l
 
 ---
 
+## 0. Dataset: MVTec AD
+
+Industrial inspection images, 15 categories: **5 textures** (carpet, grid, leather,
+tile, wood) and **10 objects** (bottle, cable, capsule, hazelnut, metal_nut, pill,
+screw, toothbrush, transistor, zipper). **73 defect types** in total, each with
+pixel-level ground-truth masks.
+
+- **Training uses normal images only.** The official train set (all normal) is split 85% train / 15% validation (fixed seed); validation is used for early stopping.
+- **Test set** = the official test set: normal images plus every defect type, with masks (all-zero for normal images). Defects appear only here.
+- **Preprocessing:** resized to 128×128, kept in RGB (carpet has a "color" defect), scaled to [0, 1], no per-image normalization. At 128×128 the smallest defect still covers about 6 pixels (64×64 was tried first and lost small defects).
+- **One model per category** (except the pooled AE/VAE, trained on all 15 together).
+- Objects are photographed from a fixed camera, so a pixel shows the same part in every image; this is what the object version of the detail measure relies on.
+
+| | Train | Val | Test normal | Test defective | Defect types |
+|---|---|---|---|---|---|
+| **All 15** | 3080 | 549 | 467 | 1258 | 73 |
+| tile | 195 | 35 | 33 | 84 | 5: crack, glue_strip, gray_stroke, oil, rough |
+| cable | 190 | 34 | 58 | 92 | 8: bent_wire, cable_swap, combined, cut_inner_insulation, cut_outer_insulation, missing_cable, missing_wire, poke_insulation |
+
+Per category: train 51 (toothbrush) to 332 (hazelnut) images; 10–21 defect images per
+type for the 4 key types, so per-type CIs are wide.
+
+Source: `src/mvtec/data.py` (`load_splits`).
+
+---
+
 ## 1. Headline
 
 Diffusion reconstructs better **and** detects better on average (.92 vs .81).
