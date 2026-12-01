@@ -1,4 +1,4 @@
-# Presentation prep: answers to the professor's example questions
+# example questions
 
 ## 1. Model architecture
 
