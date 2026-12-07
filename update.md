@@ -189,6 +189,10 @@ On cable, as the AE's latent grows, AUROC on missing_cable falls .98 → .58 and
 | KL on cable missing_cable | .97 | .53 |
 | AE error on normal images | .0011 | .0011 |
 
+
+<img width="1526" height="500" alt="image" src="https://github.com/user-attachments/assets/42d8a176-ccbc-408e-8a63-3166e12b4172" />
+
+
 Per-category: train .00079 → test .00109, so test is 38% higher.
 Pooled: train .00094 → test .00112, so test is 19% higher.
 
