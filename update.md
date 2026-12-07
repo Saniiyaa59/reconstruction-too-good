@@ -189,6 +189,9 @@ On cable, as the AE's latent grows, AUROC on missing_cable falls .98 → .58 and
 | KL on cable missing_cable | .97 | .53 |
 | AE error on normal images | .0011 | .0011 |
 
+Per-category: train .00079 → test .00109, so test is 38% higher.
+Pooled: train .00094 → test .00112, so test is 19% higher.
+
 Same reconstruction quality, but KL's specific wins disappear. Hypothesis: KL's signal depends on the model knowing what "normal" means for *that* category.
 
 ![Pooled VAE maps, tile gray_stroke](results/mvtec/vae_pooled/defect_tile_gray_stroke_maps.png)
