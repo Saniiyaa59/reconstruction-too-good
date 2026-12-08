@@ -152,13 +152,18 @@ Source: Table 1(b) in [`results/mvtec/paper_tables.tex`](results/mvtec/paper_tab
 | tile rough (15) | −.29 | .55 | .69 | .90 | **.99** | +.14 [−.07, +.36] |
 | tile oil (18) | −.16 | .58 | .66 | **1.00** | **1.00** | +.08 [−.12, +.26] |
 | ***No KL advantage*** | | | | | | |
-| carpet color (19) | −.54 | **.60** | .58 | .45 | — | −.02 |
-| carpet metal_contamination (17) | −.09 | .23 | .28 | **.51** | — | +.05 |
-| grid metal_contamination (11) | −.18 | .99 | .76 | **1.00** | — | −.23 |
-| wood liquid (10) | −.56 | .91 | .66 | **.92** | — | −.24 |
-| zipper squeezed_teeth (16) | −.22 | .91 | .49 | **1.00** | — | −.41 |
+| carpet color (19) | −.54 | .60 | .58 | .45 | **.92** | −.02 [−.26, +.22] |
+| carpet metal_contamination (17) | −.09 | .23 | .28 | .51 | **.78** | +.05 [−.16, +.25] |
+| grid metal_contamination (11) | −.18 | .99 | .76 | **1.00** | **1.00** | −.23 [−.39, −.09] |
+| wood liquid (10) | −.56 | .91 | .66 | **.92** | .89 | −.24 [−.47, −.05] |
+| zipper squeezed_teeth (16) | −.22 | .91 | .49 | **1.00** | **1.00** | −.41 [−.53, −.30] |
 
-log2 ratio < 0 = less fine detail than what should be there. CIs and the bound for the last 5 still need the saved models on the SCC. Source: `results/mvtec/data/defect_types.csv`, `results/mvtec/paper_tables.tex`.
+log2 ratio < 0 = less fine detail than what should be there. AE, diffusion and bound columns show the better of mean / max.
+
+- On grid, wood and zipper the KL is clearly *worse* than the AE (CI below 0): reconstruction already catches these (.91–1.00).
+- On carpet, nothing that reconstructs catches the two types, but the bound's max score does (+.55 [+.42, +.67] and +.32 [+.16, +.46] over the AE). Its mean score does not (.03 and .58), and the bound's carpet-wide AUROC is only .41, so this is a localized signal, not a better carpet detector.
+
+Source: `results/mvtec/data/defect_types.csv`, `results/mvtec/paper_tables.tex`.
 
 ### Diffusion at each noise level
 

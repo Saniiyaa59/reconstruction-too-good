@@ -71,7 +71,9 @@ with AE and VAE at latent size 1024 unless stated otherwise.
 
 - Removing detail is necessary but not sufficient: every clear KL win is a
   detail-removing type, but 7 of the 11 flagged types are not KL wins (tile
-  rough and oil lean towards KL but their CIs include 0).
+  rough and oil lean towards KL but their CIs include 0; on grid
+  metal_contamination, wood liquid and zipper squeezed_teeth the KL is clearly
+  worse than the AE, which already catches them).
 - All 4 wins are in tile and cable, so that part of the story rests on 4 types
   in 2 categories. Per-type CIs are wide (10–18 images per type).
 - The detail measure differs for textures and objects, and the "removed" rule
@@ -126,7 +128,7 @@ localisation. Details in [results/README.md](results/README.md).
 - [x] Localisation check and bootstrap CIs (tile, cable)
 - [x] Capacity figure and main LaTeX table
 - [ ] Scale figure: diffusion noise error vs. noise level
-- [ ] Bootstrap CIs for the other 7 detail-removing types
+- [x] Bootstrap CIs and the bound for all 11 detail-removing types
 - [ ] Paper
 
 ## Repo structure
