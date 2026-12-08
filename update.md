@@ -198,4 +198,25 @@ Pooled: train .00094 → test .00112, so test is 19% higher.
 
 Same reconstruction quality, but KL's specific wins disappear. Hypothesis: KL's signal depends on the model knowing what "normal" means for *that* category.
 
+#### Test: score KL against each category's own reference
+
+No retraining. For each category, encode its training normals and fit a Gaussian per latent unit (mean of μ; variance = var(μ) + mean σ²). Then score KL against that reference instead of N(0, I), same `kl_max` form. The per-category VAE gets the same treatment as a control: its normals should already sit near N(0, I), so the fit should add little.
+
+Image AUROC, mean over seeds 0–2 (per-seed values in brackets):
+
+| | pooled, prior | pooled, category ref | per-cat, prior | per-cat, category ref |
+|---|---|---|---|---|
+| tile gray_stroke | .38 | **.81** (.70 / .86 / .87) | 1.00 | .99 |
+| cable missing_cable | .53 | **.69** (.66 / .67 / .73) | .97 | .96 |
+| tile glue_strip | .59 | .76 | .83 | .79 |
+| cable missing_wire | .52 | .55 | .76 | .59 |
+| all 15 categories (± sd over seeds) | .58 ± .01 | .71 ± .01 | .55 ± .02 | .65 ± .02 |
+
+- **On the KL-win types the shared prior is part of the collapse.** The category reference brings back about two-thirds of the gray_stroke drop and a third of the missing_cable drop, while the per-category control gains nothing (1.00 → .99, .97 → .96).
+- **Only partial.** Pooled + category ref stays well below the per-category model (.81 vs 1.00, .69 vs .97). The rest is the pooled encoder itself (capacity / a shared code space), which a fitted reference can't fix.
+- **The overall gain is not evidence.** The fit lifts the per-category VAE by about as much overall (+.10, e.g. bottle .50 → .92) as the pooled one (+.13): normal codes don't match N(0, I) even per category. Only the gains on the KL-win types are category-specific.
+- No CIs yet: the CSV stores AUROCs only, not per-image scores.
+
+`python -m src.mvtec.category_prior --seeds 0 1 2` → `results/mvtec/data/category_prior.csv`
+
 ![Pooled VAE maps, tile gray_stroke](results/mvtec/vae_pooled/defect_tile_gray_stroke_maps.png)

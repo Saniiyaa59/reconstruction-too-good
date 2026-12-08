@@ -3,8 +3,8 @@
 ConvVAE2D trained with beta = 0 is a plain autoencoder (AE), with beta = 1 a VAE.
 For each category, beta, latent size and seed this trains one model (or loads it
 if it is already saved, so a stopped job can be rerun) and scores the test images
-with every score in scoring.py. As in the ECG beta sweep, the best epoch is the
-one with the lowest validation MSE.
+with every score in scoring.py. The best epoch is the one with the lowest
+validation MSE.
 
     python -m src.mvtec.vae_experiments run --categories carpet --device cuda    # AE + VAE, 3 seeds, 128x128
     python -m src.mvtec.vae_experiments run --categories carpet --size 64 --betas 0 --latents 64 12288 --seeds 0
@@ -54,8 +54,8 @@ def get_model(splits, category, size, beta, latent_dim, seed, device, training=T
     if (paths.RUNS_DIR / name / "model.pt").exists():
         model, config = load_run(name)
         return model, config["best_epoch"], False
-    result = train_vae(splits["X_train"], splits["X_val"], latent_dim, beta=beta, seed=seed, select="mse",
-                       device=device, image_size=size, **training)
+    result = train_vae(splits["X_train"], splits["X_val"], latent_dim, size, beta=beta, seed=seed, select="mse",
+                       device=device, **training)
     save_run(name, result, {"latent_dim": latent_dim, "hidden": [], "channels": 32, "beta": beta, "seed": seed,
                             "select": "mse", "image_size": size, **training})
     return result.model, result.best_epoch, True

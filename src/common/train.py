@@ -10,13 +10,11 @@ import torch
 
 from src.common.evaluate import write_csv
 from src.common.paths import RUNS_DIR
-from src.common.vae import ConvVAE, ConvVAE2D, MLPVAE
-
-INPUT_DIM = 140  # points per ECG5000 beat
+from src.common.vae import ConvVAE2D
 
 
 class TrainResult(NamedTuple):
-    model: MLPVAE | ConvVAE | ConvVAE2D  # at its best epoch, on the CPU
+    model: ConvVAE2D  # at its best epoch, on the CPU
     history: list            # one dict of validation metrics per epoch
     best_epoch: int
 
@@ -26,31 +24,24 @@ class TrainResult(NamedTuple):
         return self.history[self.best_epoch]
 
 
-def build_model(latent_dim, hidden=(128, 64), channels=None, beta=1.0, image_size=None):
-    """A ConvVAE2D if `image_size` is given, a ConvVAE if `channels` is given, otherwise an MLPVAE."""
-    if image_size is not None:
-        return ConvVAE2D(image_size, latent_dim, channels=channels or 32, beta=beta)
-    if channels is not None:
-        return ConvVAE(INPUT_DIM, latent_dim, channels=channels, beta=beta)
-    return MLPVAE(INPUT_DIM, latent_dim, hidden=hidden, beta=beta)
+def build_model(latent_dim, image_size, channels=32, beta=1.0):
+    return ConvVAE2D(image_size, latent_dim, channels=channels, beta=beta)
 
 
-def train_vae(X_train, X_val, latent_dim, hidden=(128, 64), channels=None, beta=1.0, seed=0,
-              select="loss", stop_at_mse=None, device="cpu", image_size=None,
-              lr=1e-3, batch_size=128, max_epochs=3000, patience=200):
-    """Train on normal beats and keep the weights from the best validation epoch.
+def train_vae(X_train, X_val, latent_dim, image_size, channels=32, beta=1.0, seed=0,
+              select="loss", device="cpu", lr=1e-3, batch_size=128, max_epochs=3000, patience=200):
+    """Train on normal images and keep the weights from the best validation epoch.
 
-    select      : what "best" means. "loss" is the validation negative ELBO, "mse" is
-                  the validation MSE of decode(mu), which is the recon score itself
-    stop_at_mse : if given, stop at the first epoch whose validation MSE reaches it
-    patience    : stop after this many epochs without a new best
+    select   : what "best" means. "loss" is the validation negative ELBO, "mse" is
+               the validation MSE of decode(mu), which is the recon score itself
+    patience : stop after this many epochs without a new best
     """
     torch.manual_seed(seed)
     np.random.seed(seed)
     X_train = torch.tensor(X_train, dtype=torch.float32, device=device)
     X_val = torch.tensor(X_val, dtype=torch.float32, device=device)
 
-    model = build_model(latent_dim, hidden, channels, beta, image_size).to(device)
+    model = build_model(latent_dim, image_size, channels, beta).to(device)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     best_metric, best_state, best_epoch = float("inf"), None, 0
     history = []
@@ -68,11 +59,6 @@ def train_vae(X_train, X_val, latent_dim, hidden=(128, 64), channels=None, beta=
             val_loss, parts = model.loss(X_val)
             val_recon = (X_val - model.decode(model.encode(X_val)[0])).pow(2).mean().item()
         history.append({"epoch": epoch, "val_loss": val_loss.item(), "val_recon": val_recon, **parts})
-
-        if stop_at_mse is not None and val_recon <= stop_at_mse:
-            best_epoch = epoch
-            best_state = {k: v.clone() for k, v in model.state_dict().items()}
-            break
 
         metric = val_recon if select == "mse" else val_loss.item()
         if metric < best_metric:
@@ -99,8 +85,7 @@ def load_run(name):
     """Return (model, config) for a saved run."""
     run_dir = RUNS_DIR / name
     config = json.loads((run_dir / "config.json").read_text())
-    model = build_model(config["latent_dim"], tuple(config["hidden"]), config.get("channels"), config["beta"],
-                        config.get("image_size"))
+    model = build_model(config["latent_dim"], config["image_size"], config.get("channels", 32), config["beta"])
     model.load_state_dict(torch.load(run_dir / "model.pt"))
     model.eval()
     return model, config

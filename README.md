@@ -58,6 +58,14 @@ with AE and VAE at latent size 1024 unless stated otherwise.
 5. **One model for all categories erases the KL wins.** A pooled AE/VAE
    trained on all 15 categories lowers reconstruction AUROC (.81 → .75) and
    KL on gray_stroke falls from 1.00 to .38 (missing_cable .97 → .53).
+   Scoring the pooled VAE's KL against each category's own fitted reference
+   instead of the shared N(0, I) prior, with no retraining, brings part of it
+   back: gray_stroke .38 → .81, missing_cable .53 → .69 (3 seeds). The same fit
+   does nothing for the per-category VAE on these types (1.00 → .99,
+   .97 → .96), so the shared prior explains part of the collapse; the rest of
+   the gap is the pooled encoder. Overall AUROC is not evidence either way: the
+   fit lifts the per-category VAE about as much (.55 → .65) as the pooled one
+   (.58 → .71).
 
 ### Limits
 
@@ -113,12 +121,13 @@ localisation. Details in [results/README.md](results/README.md).
 - [x] AE and VAE on all 15 categories (5 latent sizes, 3 seeds), error and KL maps
 - [x] Detail measure for all 73 defect types, against KL vs. reconstruction
 - [x] Pooled training on all categories
+- [x] Category-reference KL for the pooled and per-category VAE (3 seeds)
 - [x] Diffusion on all 15 categories (3 seeds)
 - [x] Localisation check and bootstrap CIs (tile, cable)
 - [x] Capacity figure and main LaTeX table
 - [ ] Scale figure: diffusion noise error vs. noise level
 - [ ] Bootstrap CIs for the other 7 detail-removing types
-- [ ] Blog post, then paper
+- [ ] Paper
 
 ## Repo structure
 
@@ -145,12 +154,14 @@ localisation. Details in [results/README.md](results/README.md).
 │   │   ├── diffusion_experiments.py      # diffusion: train and score at noise levels 50-500, denoising picture
 │   │   ├── localization.py               # is the map high inside the defect mask?
 │   │   ├── paper_tables.py               # bootstrap CIs, AP, F1-max; LaTeX tables
-│   │   └── capacity_figure.py            # AE vs. KL AUROC across latent sizes
-│   └── ecg/                # earlier ECG5000 pilot, not part of the current write-up
+│   │   ├── capacity_figure.py            # AE vs. KL AUROC across latent sizes
+│   │   ├── cell_auroc_by_type.py         # per-type cell AUROC of the error and KL maps
+│   │   └── category_prior.py             # VAE KL against each category's own reference
 ├── scripts/
 │   ├── scc_mvtec.sh               # SCC GPU array job: AE + VAE, one task per category
 │   ├── scc_mvtec_pooled.sh        # SCC GPU array job: pooled AE + VAE, train only
 │   ├── scc_mvtec_pooled_score.sh  # SCC GPU job: score the pooled models per category
+│   ├── scc_mvtec_category_prior.sh # SCC CPU job: category-reference KL, seeds 0-2
 │   └── scc_mvtec_diffusion.sh     # SCC GPU job: one diffusion model (category, seed as arguments)
 ├── results/                # see results/README.md for what each file shows
 │   ├── mvtec/{data,pca,vae,vae_pooled,diffusion}/
@@ -195,8 +206,8 @@ On BU's SCC, diffusion runs one job per category and seed:
 ## Background
 
 Final project for CS599 "Deep Visual Generative Models" at Boston University.
-The course deliverable is a blog post; the study will then be extended into a
-paper.
+The study is being written up as a paper. An earlier ECG5000 pilot lives on the
+`ecg` branch.
 
 ## References
 
