@@ -1,6 +1,6 @@
 """PCA capacity sweep on MVTec AD categories.
 
-Same setup as the ECG sweep in src/ecg/pca.py: fit PCA on normal training images
+Fit PCA on normal training images
 only, score each test image by its reconstruction error (see scoring.py for the
 mean and max scores). With n training images PCA has at most n - 1 useful
 components, so the sweep ends there.

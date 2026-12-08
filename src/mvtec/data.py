@@ -1,4 +1,4 @@
-"""Load MVTec AD categories as flat image vectors, like the ECG beats.
+"""Load MVTec AD categories as flat image vectors.
 
 Each image is resized to `size` x `size`, kept in RGB (carpet has a "color"
 defect that grayscale would hide), scaled to [0, 1] and flattened to

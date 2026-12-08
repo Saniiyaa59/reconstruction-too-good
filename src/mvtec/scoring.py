@@ -13,7 +13,7 @@ away by the normal pixels around it.
 Scores per image:
     mean   : mean squared error over the whole image (the only score of the first runs)
     max    : max of the smoothed error map
-    kl     : total KL, summed over cells (the ECG kl score)
+    kl     : total KL, summed over cells
     kl_max : max of the KL map
 
 Metrics per score: image AUROC (normal vs. defective test images, overall and
