@@ -1,4 +1,4 @@
-# When Reconstruction Generalizes Too Well
+# When Reconstruction Generalizes Too Well: Detail-Removing Defects and the Likelihood Terms That Catch Them
 
 **Which defects does reconstruction-based anomaly detection miss, and why?**
 
