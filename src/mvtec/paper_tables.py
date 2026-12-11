@@ -18,6 +18,10 @@ vs. normal), averaged over seeds:
     vs_ae, vs_ae_lo, vs_ae_hi : AUROC minus the AE's, with a 95% CI. The AE score
                                 (mean or max) is whichever is better on that defect
                                 type, which favours the AE; CI above 0 = a clear win
+    vs_diffusion, _lo, _hi    : AUROC minus diffusion reconstruction at t = 50 (better of
+                                mean and max on that type), with a 95% CI: for the bound,
+                                whether the diffusion model's likelihood term beats its own
+                                reconstruction (the counterpart of the VAE's KL vs. the AE)
 
 Bootstrap: normal and defective test images are resampled separately (n_boot times,
 with replacement). The same resamples are used for every method and seed, so
@@ -109,6 +113,8 @@ def table(category, size, device, n_boot=1000, seed=0):
             point[m] = np.mean([auroc(scores[k][normal], scores[k][bad]) for k in ks])
             boot[m] = np.mean([auroc(scores[k][neg_idx], scores[k][pos_idx]) for k in ks], axis=0)
         ae = max(["AE mean", "AE max"], key=lambda m: point[m]) if "AE mean" in point else None
+        diff = (max(["diffusion t=50 mean", "diffusion t=50 max"], key=lambda m: point[m])
+                if "diffusion t=50 mean" in point else None)
         for m in methods:
             ks = seeds_of[m]
             both = [np.r_[scores[k][normal], scores[k][bad]] for k in ks]
@@ -121,6 +127,10 @@ def table(category, size, device, n_boot=1000, seed=0):
                 d = boot[m] - boot[ae]
                 row.update({"ae_ref": ae, "vs_ae": point[m] - point[ae], "vs_ae_lo": np.percentile(d, 2.5),
                             "vs_ae_hi": np.percentile(d, 97.5)})
+            if diff:
+                d = boot[m] - boot[diff]
+                row.update({"diffusion_ref": diff, "vs_diffusion": point[m] - point[diff],
+                            "vs_diffusion_lo": np.percentile(d, 2.5), "vs_diffusion_hi": np.percentile(d, 97.5)})
             rows.append(row)
     return rows
 
