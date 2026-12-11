@@ -1,84 +1,153 @@
-# When Reconstruction Gets Too Good
+# When Reconstruction Generalizes Too Well
 
-**When and why does reconstruction-based anomaly detection fail?**
+**Which defects does reconstruction-based anomaly detection miss, and why?**
 
 A model trained only on normal images is supposed to reconstruct defects badly,
 so a high reconstruction error flags a defect. But a model that reconstructs
-well can also reproduce the defect, and then the defect leaves no error. This
-project studies when that happens on MVTec AD, comparing an autoencoder (AE),
-a VAE and a diffusion model, and asks which defects each score misses and why.
+well can also reproduce the defect, and then the defect leaves no error. We
+study when that happens on MVTec AD with an autoencoder (AE), a VAE and a
+diffusion model.
 
-## Main findings
+**In short:**
 
-All numbers are image AUROC on MVTec AD at 128×128, averaged over 3 seeds,
-with AE and VAE at latent size 1024 unless stated otherwise.
+- Better reconstruction does **not** hurt detection on average: the diffusion
+  model reconstructs best and also detects best (.92 image AUROC vs. .81 for the AE).
+- The failure is narrow: defects that **remove detail** (a smooth stroke, a
+  missing cable) look like plain normal surface, so the AE and the diffusion
+  model copy them and leave no error.
+- On 4 such defect types the VAE's **KL** term catches what reconstruction
+  misses, and points at where the defect is. KL is a complementary signal, not a
+  better detector (.55 on average).
+- A larger bottleneck makes the AE copy the missing parts, and one model shared
+  by all categories loses the KL wins, partly because of its shared prior.
 
-1. **Better reconstruction does not mean worse detection overall.** The
-   diffusion model reconstructs normal images better than the AE in all 15
-   categories, and it is also the best detector: .92 on average vs. .81 for the
-   AE and .55 for the VAE's KL score. It beats or ties the AE in every category.
+All numbers are image AUROC on MVTec AD at 128×128, mean of 3 seeds, AE and
+VAE at latent size 1024, unless stated otherwise.
 
-   | | AE recon | VAE KL | Diffusion (t = 50) |
-   |---|---|---|---|
-   | Textures (5) | .80 | .66 | **.89** |
-   | Objects (10) | .82 | .49 | **.94** |
-   | All 15 | .81 | .55 | **.92** |
+## Findings
 
-2. **The failure is specific to defects that remove detail.** We measure
-   whether a defect has less fine detail than what should be there (log2
-   ratio, see below). This flags 11 of the 73 defect types. On 4 of them, the
-   AE and the diffusion model copy the defect and only the VAE's KL score
-   catches it (bootstrap 95% CI of KL − AE above 0):
+### 1. The best reconstructor is also the best detector
 
-   | Defect type | AE recon | Diffusion recon | Diffusion bound | VAE KL |
-   |---|---|---|---|---|
-   | tile gray_stroke | .61 | .61 | .69 | **1.00** |
-   | tile glue_strip | .54 | .69 | **.93** | .83 |
-   | cable missing_cable | .68 | .49 | .46 | **.97** |
-   | cable missing_wire | .40 | .57 | .56 | **.76** |
+The diffusion model reconstructs normal images better than the AE in all 15
+categories (about 4× lower error on average), and it beats or ties the AE in
+every category.
 
-   Diffusion starts from the image plus a little noise and repairs what looks
-   abnormal. A crack gets repaired, which leaves error. A smooth stroke or an
-   empty cable slot already looks like plain normal surface, so it is kept and
-   leaves no error.
-   ([denoising: tile](results/mvtec/diffusion/defect_tile_gray_stroke_denoise.png),
-   [cable](results/mvtec/diffusion/defect_cable_missing_cable_denoise.png))
+| | AE recon | VAE KL | Diffusion recon (t = 50) |
+|---|---|---|---|
+| Textures (5) | .80 | .66 | **.89** |
+| Objects (10) | .82 | .49 | **.94** |
+| All 15 | .81 | .55 | **.92** |
 
-3. **The KL score points at the defect.** The highest-scoring cell of the KL
-   map lands on the gray stroke in 100% of images and on the missing cable in
-   94% (chance .12 and .22). The AE's error peak lands there in 33% and 36%.
-   ([error vs. KL maps](results/mvtec/vae/defect_tile_gray_stroke_maps.png))
+Per category: [overall_table.tex](results/mvtec/overall_table.tex).
 
-4. **Capacity makes the AE copy the missing parts.** On cable, as the AE's
-   latent grows and its reconstructions improve, its AUROC on missing_cable
-   falls from .98 to .58 and on missing_wire from .61 to .38. The KL beats the
-   AE on all 4 types from latent 256 up.
-   ([capacity figure](results/mvtec/vae/capacity_detail_removed.png))
+### 2. Defects that remove detail get copied
 
-5. **One model for all categories erases the KL wins.** A pooled AE/VAE
-   trained on all 15 categories lowers reconstruction AUROC (.81 → .75) and
-   KL on gray_stroke falls from 1.00 to .38 (missing_cable .97 → .53).
-   Scoring the pooled VAE's KL against each category's own fitted reference
-   instead of the shared N(0, I) prior, with no retraining, brings part of it
-   back: gray_stroke .38 → .81, missing_cable .53 → .69 (3 seeds). The same fit
-   does nothing for the per-category VAE on these types (1.00 → .99,
-   .97 → .96), so the shared prior explains part of the collapse; the rest of
-   the gap is the pooled encoder. Overall AUROC is not evidence either way: the
-   fit lifts the per-category VAE about as much (.55 → .65) as the pooled one
-   (.58 → .71).
+Diffusion starts from the image plus a little noise and repairs what looks
+abnormal. A crack gets repaired, which leaves error. A smooth gray stroke
+already looks like plain surface, so it is kept, and the error map shows
+nothing there:
 
-### Limits
+![Diffusion denoising on tile gray_stroke](results/mvtec/diffusion/defect_tile_gray_stroke_denoise.png)
 
-- Removing detail is necessary but not sufficient: every clear KL win is a
-  detail-removing type, but 7 of the 11 flagged types are not KL wins (tile
-  rough and oil lean towards KL but their CIs include 0; on grid
-  metal_contamination, wood liquid and zipper squeezed_teeth the KL is clearly
-  worse than the AE, which already catches them).
-- All 4 wins are in tile and cable, so that part of the story rests on 4 types
-  in 2 categories. Per-type CIs are wide (10–18 images per type).
-- The detail measure differs for textures and objects, and the "removed" rule
-  was set after looking at the data.
-- Small models at 128×128; results may change at full resolution.
+*Tile, diffusion model: input (defect outlined in red), denoised image and error
+map at noise levels t = 50 to 500. The stroke is still there after denoising at t = 50 to 250.
+Cable: [missing_cable](results/mvtec/diffusion/defect_cable_missing_cable_denoise.png).*
+
+To test this beyond examples, we measure for every one of the 73 defect types
+whether the defect has less fine detail than what should be there (see
+[Setup](#setup)). This flags 11 types. The 4 types where the VAE's KL clearly
+beats the AE (bootstrap 95% CI of KL − AE above 0) are all among them:
+
+| Defect type (n) | AE recon | Diffusion recon | Diffusion bound | VAE KL | KL − AE [95% CI] |
+|---|---|---|---|---|---|
+| tile gray_stroke (16) | .61 | .61 | .69 | **1.00** | +.39 [+.24, +.54] |
+| cable missing_wire (10) | .40 | .57 | .56 | **.76** | +.36 [+.15, +.58] |
+| cable missing_cable (12) | .68 | .49 | .46 | **.97** | +.29 [+.13, +.46] |
+| tile glue_strip (18) | .54 | .69 | **.93** | .83 | +.29 [+.14, +.42] |
+
+The diffusion model's own likelihood term (the bound) does not take over the
+KL's role: on gray_stroke, missing_wire and missing_cable it is no better than
+the AE. It does help on other smooth defects (glue_strip, tile rough, both carpet
+types).
+
+![Texture defect types: smoothness vs. KL gain](results/mvtec/data/defect_complexity_textures.png)
+
+*All 25 texture defect types. x: median log2 ratio of fine detail inside the
+defect vs. the surrounding surface (< 0 = smoother). y: VAE KL AUROC minus AE
+AUROC, averaged over latent sizes. Every type where KL gains is on the smooth
+side (Spearman ρ between −.40 and −.59 across blur and ring settings).*
+
+### 3. The KL map points at the defect
+
+The VAE's KL is computed per cell of an 8×8 latent grid, so it gives a map. On
+gray_stroke the AE's error map shows nothing at the stroke, while the KL map
+lights up on it:
+
+![AE/VAE error vs. KL maps on tile gray_stroke](results/mvtec/vae/defect_tile_gray_stroke_maps.png)
+
+*Tile, VAE: input, reconstruction, error map and KL map for 2 normal and 4
+gray_stroke test images.*
+
+| | Peak cell on defect (chance) | Inside / outside ratio | Cell AUROC |
+|---|---|---|---|
+| tile gray_stroke, AE error | 33% (12%) | 1.12 | .56 |
+| tile gray_stroke, VAE KL | **100%** (12%) | **2.02** | **.89** |
+| cable missing_cable, AE error | 36% (22%) | **2.49** | **.86** |
+| cable missing_cable, VAE KL | **94%** (22%) | 1.65 | .83 |
+
+On gray_stroke the KL localizes better by every measure. On missing_cable the
+AE's error *is* raised inside the empty slot, about as much as the KL, but its
+highest point usually lies elsewhere, while the KL's peak lands in the slot in
+94% of images.
+
+### 4. A larger bottleneck makes the AE copy the missing parts
+
+![AE vs. KL across latent sizes](results/mvtec/vae/capacity_detail_removed.png)
+
+*Image AUROC of AE reconstruction and VAE KL across latent sizes on the 4
+types; last panel: AE error on normal test images. Dots: mean of 3 seeds; bars:
+lowest and highest seed.*
+
+On cable, as the latent grows and the AE reconstructs normal images better, its
+AUROC on missing_cable falls from .98 to .58 and on missing_wire from .61 to
+.38: it learns to fill in the empty slot. Tile does not show a clean trend
+(gray_stroke jumps to .90 at latent 4096). The KL beats the AE on all 4 types
+from latent 256 up.
+
+### 5. One model for all categories loses the KL wins
+
+A pooled AE/VAE trained on the normal images of all 15 categories reconstructs
+normal images as well as the per-category models, but the KL wins disappear:
+
+| | Per category | Pooled | Pooled, category reference |
+|---|---|---|---|
+| AE recon, all 15 | .81 | .75 | |
+| VAE KL, tile gray_stroke | 1.00 | .38 | .81 |
+| VAE KL, cable missing_cable | .97 | .53 | .69 |
+
+The pooled VAE's prior N(0, I) is shared by all categories, so a smooth patch
+can look typical because it is typical *somewhere*. Scoring the pooled KL against
+each category's own reference (a Gaussian fit to that category's normal codes,
+no retraining) brings back about two-thirds of the gray_stroke drop and a third
+of the missing_cable drop. The same fit does nothing for the per-category VAE on
+these types (1.00 → .99, .97 → .96), so the shared prior explains part of the
+collapse and the pooled encoder the rest. (Overall AUROC does not separate the
+two: the fit lifts the per-category VAE almost as much, .55 → .65, as the pooled
+one, .58 → .71.)
+
+## Limits
+
+- **Few types, two categories.** All 4 KL wins are in tile and cable, with
+  10–18 test images per type, so per-type CIs are wide.
+- **Detail removal is necessary, not sufficient.** Of the 11 flagged types, 4
+  are clear KL wins, 2 lean towards KL (tile rough and oil, CIs include 0), 2
+  are ties (carpet), and on 3 the KL is clearly worse than the AE, which already
+  catches them (grid metal_contamination, wood liquid, zipper squeezed_teeth).
+- **Post-hoc rule.** The detail measure differs for textures and objects, and
+  the "detail removed" threshold was set after looking at the data.
+- **t = 50 was picked on the test set** (the validation split has no defects).
+- **Pooled comparison covers the AE and VAE only;** there is no pooled diffusion model.
+- **Small models at 128×128;** results may change at full resolution.
 
 ## Setup
 
@@ -118,18 +187,21 @@ percentile of a null built from normal images (objects).
 across methods); AP and F1-max; peak-cell hit rate on the 8×8 grid for
 localisation. Details in [results/README.md](results/README.md).
 
-## Status
+## Reproducing the findings
 
-- [x] AE and VAE on all 15 categories (5 latent sizes, 3 seeds), error and KL maps
-- [x] Detail measure for all 73 defect types, against KL vs. reconstruction
-- [x] Pooled training on all categories
-- [x] Category-reference KL for the pooled and per-category VAE (3 seeds)
-- [x] Diffusion on all 15 categories (3 seeds)
-- [x] Localisation check and bootstrap CIs (tile, cable)
-- [x] Capacity figure and main LaTeX table
-- [ ] Scale figure: diffusion noise error vs. noise level
-- [x] Bootstrap CIs and the bound for all 11 detail-removing types
-- [ ] Paper
+| Finding | Command | Output |
+|---|---|---|
+| 1 | `python -m src.mvtec.overall_table` | `results/mvtec/overall_table.tex` |
+| 2, table | `python -m src.mvtec.paper_tables --category tile` (and cable, carpet, grid, wood, zipper) | `results/mvtec/data/paper_table_<category>.csv` |
+| 2, detail measure | `python -m src.mvtec.defect_table`, `python -m src.mvtec.textures_scatter` | `defect_types.csv`, `defect_complexity_textures.png` |
+| 2, denoising | `python -m src.mvtec.diffusion_experiments maps --category tile --defect gray_stroke` | `results/mvtec/diffusion/` |
+| 3 | `python -m src.mvtec.defect_maps`, `python -m src.mvtec.localization --category tile`, `python -m src.mvtec.cell_auroc_by_type --category tile` | maps, `localization_<category>.csv`, `cell_auroc_by_type_<category>.csv` |
+| 4 | `python -m src.mvtec.capacity_figure` | `results/mvtec/vae/capacity_detail_removed.png` |
+| 5 | `python -m src.mvtec.vae_experiments run-pooled`, `python -m src.mvtec.category_prior --seeds 0 1 2` | `results/mvtec/vae_pooled/`, `category_prior.csv` |
+
+These read the trained models in `results/runs/` (gitignored) and the CSVs the
+experiments wrote; see [Usage](#usage) to train them. Every output is described
+in [results/README.md](results/README.md).
 
 ## Repo structure
 
@@ -148,6 +220,7 @@ localisation. Details in [results/README.md](results/README.md).
 │   │   ├── scoring.py      # error and KL maps; image, pixel and cell AUROC
 │   │   ├── pca.py          # PCA capacity sweep (baseline)
 │   │   ├── vae_experiments.py            # AE and VAE, per category and pooled: train and score
+│   │   ├── overall_table.py              # finding 1: AE / VAE KL / diffusion AUROC in every category
 │   │   ├── defect_maps.py                # one defect type: error vs. KL maps
 │   │   ├── defect_complexity.py          # textures: defect detail vs. surrounding ring
 │   │   ├── defect_complexity_aligned.py  # objects: defect detail vs. same spot in normal images
@@ -168,6 +241,7 @@ localisation. Details in [results/README.md](results/README.md).
 ├── results/                # see results/README.md for what each file shows
 │   ├── mvtec/{data,pca,vae,vae_pooled,diffusion}/
 │   ├── mvtec/paper_tables.tex     # LaTeX tables for the paper
+│   ├── mvtec/overall_table.tex    # finding 1 table, per category
 │   └── runs/               # saved models, one folder per run (gitignored)
 └── data/                   # downloaded and cached splits (gitignored)
 ```
@@ -208,8 +282,8 @@ On BU's SCC, diffusion runs one job per category and seed:
 ## Background
 
 Final project for CS599 "Deep Visual Generative Models" at Boston University.
-The study is being written up as a paper. An earlier ECG5000 pilot lives on the
-`ecg` branch.
+All experiments are done; the study is being written up as a paper. An earlier
+ECG5000 pilot lives on the `ecg` branch.
 
 ## References
 
