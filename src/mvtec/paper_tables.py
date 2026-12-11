@@ -28,7 +28,7 @@ with replacement). The same resamples are used for every method and seed, so
 differences between methods are paired.
 
     python -m src.mvtec.paper_tables --category tile --device mps
-    python -m src.mvtec.paper_tables --combine tile cable     # LaTeX tables from the CSVs
+    python -m src.mvtec.paper_tables --combine tile cable carpet grid wood zipper   # LaTeX tables from the CSVs
 """
 import argparse
 
@@ -150,41 +150,67 @@ def main(category, size, device, n_boot):
             print(f"{label:22}{ci:>22}{r['ap']:>7.2f}{r['f1_max']:>7.2f}{vs:>26}{mark}")
 
 
-# (header, methods (the better one is shown per row), localisation map for the hit rate)
+# (header, methods (the better one is shown per row), localisation map)
 COLUMNS = [("AE", ["AE mean", "AE max"], "AE error"),
            ("VAE KL", ["VAE kl_max"], "VAE KL"),
            ("Diffusion\\\\recon. $t{=}50$", ["diffusion t=50 mean", "diffusion t=50 max"], "diffusion t=50"),
            ("Diffusion\\\\bound", ["noise error bound mean", "noise error bound max"], "noise error bound")]
-MAIN_ROWS = [("tile", "all"), ("tile", "gray_stroke"), ("tile", "glue_strip"),
-             ("cable", "all"), ("cable", "missing_cable"), ("cable", "missing_wire")]
+# Main table rows: every detail-removing type where the KL or the bound clearly beats its own model's
+# reconstruction (README finding 3), with each category's "all defects" row first
+MAIN_ROWS = [("tile", "all"), ("tile", "gray_stroke"), ("tile", "glue_strip"), ("tile", "rough"),
+             ("cable", "all"), ("cable", "missing_cable"), ("cable", "missing_wire"),
+             ("carpet", "all"), ("carpet", "metal_contamination"), ("carpet", "color")]
 
 
-def _hit_rates(category):
-    """{(defect, map): (hit rate, chance)}, each the mean over seeds, from localization_<category>.csv."""
+def _localization(category):
+    """{(defect, map): {"hit": , "chance": , "ratio": , "cell": }}, means over seeds, from
+    localization_<category>.csv (peak-cell hit rate, its chance level, median inside/outside ratio) and
+    cell_auroc_by_type_<category>.csv (cell AUROC with normal images; AE and VAE maps only).
+    Empty if the category has no localization CSV."""
     import csv
-    rows = list(csv.DictReader(open(paths.RESULTS_DIR / "mvtec" / "data" / f"localization_{category}.csv")))
+    data_dir = paths.RESULTS_DIR / "mvtec" / "data"
+    path = data_dir / f"localization_{category}.csv"
+    if not path.exists():
+        return {}
     out = {}
+    rows = list(csv.DictReader(open(path)))
     for key in {(r["defect"], r["map"]) for r in rows}:
         sub = [r for r in rows if (r["defect"], r["map"]) == key]
-        out[key] = (np.mean([float(r["hit_rate"]) for r in sub]), np.mean([float(r["chance"]) for r in sub]))
+        out[key] = {k: np.mean([float(r[c]) for r in sub])
+                    for k, c in [("hit", "hit_rate"), ("chance", "chance"), ("ratio", "median_ratio")]}
+    cell_path = data_dir / f"cell_auroc_by_type_{category}.csv"
+    if cell_path.exists():
+        rows = list(csv.DictReader(open(cell_path)))
+        for key in {(r["defect"], r["map"]) for r in rows}:
+            if key in out:
+                out[key]["cell"] = np.mean([float(r["with_normal"]) for r in rows if (r["defect"], r["map"]) == key])
     return out
+
+
+def _ci_cell(r, key):
+    """+0.12 [lo, hi], bold when the CI is above 0."""
+    s = f"{float(r[key]):+.2f} {{\\scriptsize[{float(r[key + '_lo']):+.2f}, {float(r[key + '_hi']):+.2f}]}}"
+    return f"\\textbf{{{s}}}" if float(r[key + "_lo"]) > 0 else s
 
 
 def combined_table(categories):
     """Three LaTeX tables, written to results/mvtec/paper_tables.tex:
 
-    main     : the MAIN_ROWS. (a) image AUROC [95% CI] per method plus KL - AE [95% CI];
-               (b) peak-cell hit rate per method (localization.py, mean of 3 seeds) and chance
+    main     : the MAIN_ROWS. (a) image AUROC [95% CI] per method, plus KL - AE and
+               bound - diffusion recon [95% CI]; (b) localization of the defect-type rows in
+               categories with localization CSVs: peak-cell hit rate (with chance), median
+               inside/outside ratio (no signal = 1) and cell AUROC (no signal = .5)
     appendix : (a) for every defect type, and AP / F1-max for every defect type
     Methods with a mean and a max score show the better one on each row, which favours
     them over the KL score. A dagger marks the detail-removed types (defect_types.csv)."""
     import csv
     removed = {(r["category"], r["defect"]) for r in csv.DictReader(open(
         paths.RESULTS_DIR / "mvtec" / "data" / "defect_types.csv")) if r["removed"] == "True"}
-    auroc_rows, app_rows, main_rows, hit_rows = {}, [], [], {}
+    auroc_rows, app_rows, main_rows = {}, [], []
+    loc_rows = {"hit": {}, "ratio": {}, "cell": {}}  # {measure: {(category, defect): row}}
     for category in categories:
         rows = list(csv.DictReader(open(paths.RESULTS_DIR / "mvtec" / "data" / f"paper_table_{category}.csv")))
-        hits = _hit_rates(category)
+        loc = _localization(category)
         for t in dict.fromkeys(r["defect"] for r in rows):
             by = {r["method"]: r for r in rows if r["defect"] == t}
             picked = [max((by[m] for m in ms), key=lambda r: float(r["auroc"])) for _, ms, _ in COLUMNS]
@@ -193,17 +219,18 @@ def combined_table(categories):
             label = f"{category} & {name} ({by['VAE kl_max']['n_defect']})"
             cells = [(f"\\textbf{{{float(r['auroc']):.2f}}}" if float(r["auroc"]) == best else f"{float(r['auroc']):.2f}")
                      + f" {{\\scriptsize[{float(r['auroc_lo']):.2f}, {float(r['auroc_hi']):.2f}]}}" for r in picked]
-            kl = by["VAE kl_max"]
-            diff = f"{float(kl['vs_ae']):+.2f} {{\\scriptsize[{float(kl['vs_ae_lo']):+.2f}, {float(kl['vs_ae_hi']):+.2f}]}}"
-            if float(kl["vs_ae_lo"]) > 0:
-                diff = f"\\textbf{{{diff}}}"
-            auroc_rows[(category, t)] = " & ".join([label] + cells + [diff]) + " \\\\"
+            kl_vs_ae = _ci_cell(by["VAE kl_max"], "vs_ae")
+            bound_vs_recon = _ci_cell(picked[3], "vs_diffusion")
+            auroc_rows[(category, t)] = " & ".join([label] + cells + [kl_vs_ae, bound_vs_recon]) + " \\\\"
             app_rows.append(" & ".join([label] + [f"{float(r['ap']):.2f} / {float(r['f1_max']):.2f}" for r in picked])
                             + " \\\\")
-            if (category, t) in MAIN_ROWS and t != "all":
-                h = [hits[(t, m)][0] for _, _, m in COLUMNS]
-                hit_rows[(category, t)] = (" & ".join([label] + [f"\\textbf{{{v:.2f}}}" if v == max(h) else f"{v:.2f}" for v in h]
-                                           + [f"{hits[(t, COLUMNS[0][2])][1]:.2f}"]) + " \\\\")
+            if (category, t) in MAIN_ROWS and t != "all" and loc:
+                for measure, ref in [("hit", None), ("ratio", "1.00"), ("cell", "0.50")]:
+                    v = [loc[(t, m)].get(measure) for _, _, m in COLUMNS]
+                    top = max(x for x in v if x is not None)
+                    vals = ["--" if x is None else (f"\\textbf{{{x:.2f}}}" if x == top else f"{x:.2f}") for x in v]
+                    chance = f"{loc[(t, COLUMNS[0][2])]['chance']:.2f}" if ref is None else ref
+                    loc_rows[measure][(category, t)] = " & ".join([label] + vals + [chance, ""]) + " \\\\"
         app_rows.append("\\midrule")
     for key in MAIN_ROWS:
         if key[0] in categories:
@@ -214,31 +241,38 @@ def combined_table(categories):
     for category in categories:
         full_rows += [v for (c, _), v in auroc_rows.items() if c == category] + ["\\midrule"]
     heads = " & ".join(["Category & Defect type ($n$)"] + [f"\\makecell{{{c}}}" for c, _, _ in COLUMNS])
-    cols = "ll" + "c" * (len(COLUMNS) + 1)
+    cols = "ll" + "c" * (len(COLUMNS) + 2)
     ci_note = ("Image AUROC with bootstrap 95\\% CI (1000 resamples, 3 seeds averaged), MVTec AD at "
                "$128\\times128$, latent 1024 for AE and VAE. AE and diffusion show the better of their mean "
-               "and max scores on each row, which favours them. KL $-$ AE: paired bootstrap CI; bold = CI above 0. "
+               "and max scores on each row, which favours them. KL $-$ AE and bound $-$ recon. (the diffusion bound "
+               "minus diffusion reconstruction): paired bootstrap CI; bold = CI above 0. "
                "$^\\dagger$ = defect removes fine detail. Bold AUROC = best in row.")
     tex = ("% Made by: python -m src.mvtec.paper_tables --combine " + " ".join(categories) + "\n"
            "% Needs \\usepackage{booktabs,makecell}\n"
            "\\begin{table}[t]\\centering\\small\n"
-           "\\caption{Detail-removing defects. (a) " + ci_note + " (b) Share of defect images whose highest-scoring "
-           "$8\\times8$ cell of the anomaly map contains defect pixels (mean of 3 seeds); chance = share of defect "
-           "cells. Bold = best in row.}\n\\label{tab:main}\n"
+           "\\caption{Detail-removing defects where the VAE's KL or the diffusion bound beats its own model's "
+           "reconstruction. (a) " + ci_note + " (b) Localization, mean of 3 seeds: share of defect images whose "
+           "highest-scoring $8\\times8$ cell contains defect pixels (chance = share of defect cells); median ratio "
+           "of the map inside vs.\\ outside the defect mask (no signal = 1); cell AUROC of defect vs.\\ normal cells "
+           "(no signal = 0.5; AE and VAE maps only). Bold = best in row.}\n\\label{tab:main}\n"
            "\\begin{tabular}{" + cols + "}\\toprule\n"
-           + heads + " & KL $-$ AE \\\\\\midrule\n"
-           "\\multicolumn{" + str(len(COLUMNS) + 3) + "}{l}{\\textit{(a) Image AUROC [95\\% CI]}} \\\\\n"
-           + "\n".join(main_rows) + "\n\\midrule\n"
-           "\\multicolumn{" + str(len(COLUMNS) + 2) + "}{l}{\\textit{(b) Peak-cell hit rate}} & \\textit{chance} \\\\\n"
-           + "\n".join(hit_rows[k] for k in MAIN_ROWS if k in hit_rows) + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n\n"
+           + heads + " & KL $-$ AE & \\makecell{Bound $-$\\\\recon.} \\\\\\midrule\n"
+           "\\multicolumn{" + str(len(COLUMNS) + 4) + "}{l}{\\textit{(a) Image AUROC [95\\% CI]}} \\\\\n"
+           + "\n".join(main_rows) + "\n"
+           + "".join("\\midrule\n\\multicolumn{" + str(len(COLUMNS) + 2) + "}{l}{\\textit{" + title + "}} & \\textit{"
+                     + ref + "} & \\\\\n" + "\n".join(loc_rows[m][k] for k in MAIN_ROWS if k in loc_rows[m]) + "\n"
+                     for m, title, ref in [("hit", "(b) Peak-cell hit rate", "chance"),
+                                           ("ratio", "(b) Inside / outside ratio", "no signal"),
+                                           ("cell", "(b) Cell AUROC", "no signal")] if loc_rows[m])
+           + "\\bottomrule\n\\end{tabular}\n\\end{table}\n\n"
            "\\begin{table}[t]\\centering\\small\n"
            "\\caption{All defect types. " + ci_note + "}\n\\label{tab:all-types}\n"
            "\\begin{tabular}{" + cols + "}\\toprule\n"
-           + heads + " & KL $-$ AE \\\\\\midrule\n" + "\n".join(full_rows[:-1]) + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n\n"
+           + heads + " & KL $-$ AE & \\makecell{Bound $-$\\\\recon.} \\\\\\midrule\n" + "\n".join(full_rows[:-1]) + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n\n"
            "\\begin{table}[t]\\centering\\small\n"
            "\\caption{AP / F1-max for the same methods and rows. F1-max picks its threshold on the test "
            "set, so it is optimistic; it is reported for comparison with prior MVTec work.}\n\\label{tab:ap-f1}\n"
-           "\\begin{tabular}{" + cols[:-1] + "}\\toprule\n"
+           "\\begin{tabular}{" + cols[:-2] + "}\\toprule\n"
            + heads + " \\\\\\midrule\n" + "\n".join(app_rows[:-1]) + "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n")
     out = paths.RESULTS_DIR / "mvtec" / "paper_tables.tex"
     out.write_text(tex)

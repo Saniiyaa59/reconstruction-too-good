@@ -222,7 +222,7 @@ localisation. Details in [results/README.md](results/README.md).
 | 1 | `python -m src.mvtec.overall_table` | `results/mvtec/overall_table.tex` |
 | 2, denoising | `python -m src.mvtec.diffusion_experiments maps --category tile --defect gray_stroke` | `results/mvtec/diffusion/` |
 | 2, detail measure | `python -m src.mvtec.defect_table`, `python -m src.mvtec.textures_scatter` | `defect_types.csv`, `defect_complexity_textures.png` |
-| 3 | `python -m src.mvtec.paper_tables --category tile` (and cable, carpet) | `results/mvtec/data/paper_table_<category>.csv` (`vs_ae`, `vs_diffusion`) |
+| 3 | `python -m src.mvtec.paper_tables --category tile` (and cable, carpet), then `--combine tile cable carpet grid wood zipper` | `paper_table_<category>.csv` (`vs_ae`, `vs_diffusion`), `results/mvtec/paper_tables.tex` |
 | 4 | `python -m src.mvtec.defect_maps`, `python -m src.mvtec.localization --category tile`, `python -m src.mvtec.cell_auroc_by_type --category tile` | maps, `localization_<category>.csv`, `cell_auroc_by_type_<category>.csv` |
 | 5 | `python -m src.mvtec.capacity_figure` | `results/mvtec/vae/capacity_detail_removed.png` |
 | 6 | `python -m src.mvtec.vae_experiments run-pooled`, `python -m src.mvtec.category_prior --seeds 0 1 2` | `results/mvtec/vae_pooled/`, `category_prior.csv` |
@@ -300,7 +300,7 @@ python -m src.mvtec.defect_complexity_aligned --category cable # defect detail p
 python -m src.mvtec.defect_table                       # 73-type table (CSV)
 python -m src.mvtec.localization --category tile --device mps  # localisation per defect type
 python -m src.mvtec.paper_tables --category tile --device mps  # AUROC with bootstrap CIs, AP, F1-max
-python -m src.mvtec.paper_tables --combine tile cable          # LaTeX tables for the paper
+python -m src.mvtec.paper_tables --combine tile cable carpet grid wood zipper   # LaTeX tables for the paper
 python -m src.mvtec.capacity_figure                    # capacity figure
 ```
 

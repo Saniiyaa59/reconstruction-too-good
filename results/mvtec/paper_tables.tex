@@ -1,49 +1,99 @@
-% Made by: python -m src.mvtec.paper_tables --combine tile cable
+% Made by: python -m src.mvtec.paper_tables --combine tile cable carpet grid wood zipper
 % Needs \usepackage{booktabs,makecell}
 \begin{table}[t]\centering\small
-\caption{Detail-removing defects. (a) Image AUROC with bootstrap 95\% CI (1000 resamples, 3 seeds averaged), MVTec AD at $128\times128$, latent 1024 for AE and VAE. AE and diffusion show the better of their mean and max scores on each row, which favours them. KL $-$ AE: paired bootstrap CI; bold = CI above 0. $^\dagger$ = defect removes fine detail. Bold AUROC = best in row. (b) Share of defect images whose highest-scoring $8\times8$ cell of the anomaly map contains defect pixels (mean of 3 seeds); chance = share of defect cells. Bold = best in row.}
+\caption{Detail-removing defects where the VAE's KL or the diffusion bound beats its own model's reconstruction. (a) Image AUROC with bootstrap 95\% CI (1000 resamples, 3 seeds averaged), MVTec AD at $128\times128$, latent 1024 for AE and VAE. AE and diffusion show the better of their mean and max scores on each row, which favours them. KL $-$ AE and bound $-$ recon. (the diffusion bound minus diffusion reconstruction): paired bootstrap CI; bold = CI above 0. $^\dagger$ = defect removes fine detail. Bold AUROC = best in row. (b) Localization, mean of 3 seeds: share of defect images whose highest-scoring $8\times8$ cell contains defect pixels (chance = share of defect cells); median ratio of the map inside vs.\ outside the defect mask (no signal = 1); cell AUROC of defect vs.\ normal cells (no signal = 0.5; AE and VAE maps only). Bold = best in row.}
 \label{tab:main}
-\begin{tabular}{llccccc}\toprule
-Category & Defect type ($n$) & \makecell{AE} & \makecell{VAE KL} & \makecell{Diffusion\\recon. $t{=}50$} & \makecell{Diffusion\\bound} & KL $-$ AE \\\midrule
-\multicolumn{7}{l}{\textit{(a) Image AUROC [95\% CI]}} \\
-tile & all defects (84) & 0.64 {\scriptsize[0.54, 0.73]} & 0.78 {\scriptsize[0.71, 0.85]} & 0.83 {\scriptsize[0.75, 0.89]} & \textbf{0.92} {\scriptsize[0.88, 0.96]} & \textbf{+0.15 {\scriptsize[+0.04, +0.25]}} \\
-tile & gray stroke$^\dagger$ (16) & 0.61 {\scriptsize[0.45, 0.76]} & \textbf{1.00} {\scriptsize[0.99, 1.00]} & 0.61 {\scriptsize[0.45, 0.76]} & 0.69 {\scriptsize[0.53, 0.82]} & \textbf{+0.39 {\scriptsize[+0.24, +0.54]}} \\
-tile & glue strip$^\dagger$ (18) & 0.54 {\scriptsize[0.42, 0.67]} & 0.83 {\scriptsize[0.72, 0.93]} & 0.69 {\scriptsize[0.52, 0.84]} & \textbf{0.93} {\scriptsize[0.86, 0.98]} & \textbf{+0.29 {\scriptsize[+0.14, +0.42]}} \\
+\begin{tabular}{llcccccc}\toprule
+Category & Defect type ($n$) & \makecell{AE} & \makecell{VAE KL} & \makecell{Diffusion\\recon. $t{=}50$} & \makecell{Diffusion\\bound} & KL $-$ AE & \makecell{Bound $-$\\recon.} \\\midrule
+\multicolumn{8}{l}{\textit{(a) Image AUROC [95\% CI]}} \\
+tile & all defects (84) & 0.64 {\scriptsize[0.54, 0.73]} & 0.78 {\scriptsize[0.71, 0.85]} & 0.83 {\scriptsize[0.75, 0.89]} & \textbf{0.92} {\scriptsize[0.88, 0.96]} & \textbf{+0.15 {\scriptsize[+0.04, +0.25]}} & \textbf{+0.09 {\scriptsize[+0.01, +0.18]}} \\
+tile & gray stroke$^\dagger$ (16) & 0.61 {\scriptsize[0.45, 0.76]} & \textbf{1.00} {\scriptsize[0.99, 1.00]} & 0.61 {\scriptsize[0.45, 0.76]} & 0.69 {\scriptsize[0.53, 0.82]} & \textbf{+0.39 {\scriptsize[+0.24, +0.54]}} & +0.08 {\scriptsize[-0.12, +0.27]} \\
+tile & glue strip$^\dagger$ (18) & 0.54 {\scriptsize[0.42, 0.67]} & 0.83 {\scriptsize[0.72, 0.93]} & 0.69 {\scriptsize[0.52, 0.84]} & \textbf{0.93} {\scriptsize[0.86, 0.98]} & \textbf{+0.29 {\scriptsize[+0.14, +0.42]}} & \textbf{+0.25 {\scriptsize[+0.10, +0.42]}} \\
+tile & rough$^\dagger$ (15) & 0.55 {\scriptsize[0.40, 0.70]} & 0.69 {\scriptsize[0.52, 0.86]} & 0.90 {\scriptsize[0.80, 0.97]} & \textbf{0.99} {\scriptsize[0.97, 1.00]} & +0.14 {\scriptsize[-0.07, +0.36]} & \textbf{+0.09 {\scriptsize[+0.02, +0.19]}} \\
 \midrule
-cable & all defects (92) & 0.68 {\scriptsize[0.59, 0.77]} & 0.63 {\scriptsize[0.56, 0.70]} & \textbf{0.82} {\scriptsize[0.76, 0.88]} & 0.69 {\scriptsize[0.60, 0.77]} & -0.05 {\scriptsize[-0.15, +0.05]} \\
-cable & missing cable$^\dagger$ (12) & 0.68 {\scriptsize[0.52, 0.83]} & \textbf{0.97} {\scriptsize[0.94, 0.99]} & 0.49 {\scriptsize[0.31, 0.67]} & 0.46 {\scriptsize[0.28, 0.64]} & \textbf{+0.29 {\scriptsize[+0.13, +0.46]}} \\
-cable & missing wire$^\dagger$ (10) & 0.40 {\scriptsize[0.19, 0.62]} & \textbf{0.76} {\scriptsize[0.66, 0.87]} & 0.57 {\scriptsize[0.38, 0.74]} & 0.56 {\scriptsize[0.39, 0.71]} & \textbf{+0.36 {\scriptsize[+0.15, +0.58]}} \\
+cable & all defects (92) & 0.68 {\scriptsize[0.59, 0.77]} & 0.63 {\scriptsize[0.56, 0.70]} & \textbf{0.82} {\scriptsize[0.76, 0.88]} & 0.69 {\scriptsize[0.60, 0.77]} & -0.05 {\scriptsize[-0.15, +0.05]} & -0.14 {\scriptsize[-0.19, -0.09]} \\
+cable & missing cable$^\dagger$ (12) & 0.68 {\scriptsize[0.52, 0.83]} & \textbf{0.97} {\scriptsize[0.94, 0.99]} & 0.49 {\scriptsize[0.31, 0.67]} & 0.46 {\scriptsize[0.28, 0.64]} & \textbf{+0.29 {\scriptsize[+0.13, +0.46]}} & -0.03 {\scriptsize[-0.09, +0.04]} \\
+cable & missing wire$^\dagger$ (10) & 0.40 {\scriptsize[0.19, 0.62]} & \textbf{0.76} {\scriptsize[0.66, 0.87]} & 0.57 {\scriptsize[0.38, 0.74]} & 0.56 {\scriptsize[0.39, 0.71]} & \textbf{+0.36 {\scriptsize[+0.15, +0.58]}} & -0.01 {\scriptsize[-0.12, +0.11]} \\
 \midrule
-\multicolumn{6}{l}{\textit{(b) Peak-cell hit rate}} & \textit{chance} \\
-tile & gray stroke$^\dagger$ (16) & 0.33 & \textbf{1.00} & 0.17 & 0.92 & 0.12 \\
-tile & glue strip$^\dagger$ (18) & 0.07 & 0.56 & 0.63 & \textbf{0.96} & 0.22 \\
-cable & missing cable$^\dagger$ (12) & 0.36 & \textbf{0.94} & 0.08 & 0.17 & 0.22 \\
-cable & missing wire$^\dagger$ (10) & 0.07 & \textbf{0.57} & 0.10 & 0.10 & 0.09 \\
+carpet & all defects (89) & 0.58 {\scriptsize[0.45, 0.70]} & 0.41 {\scriptsize[0.30, 0.52]} & 0.65 {\scriptsize[0.53, 0.76]} & \textbf{0.85} {\scriptsize[0.78, 0.92]} & -0.17 {\scriptsize[-0.37, +0.04]} & \textbf{+0.20 {\scriptsize[+0.11, +0.30]}} \\
+carpet & metal contamination$^\dagger$ (17) & 0.23 {\scriptsize[0.12, 0.35]} & 0.28 {\scriptsize[0.15, 0.40]} & 0.51 {\scriptsize[0.35, 0.69]} & \textbf{0.78} {\scriptsize[0.64, 0.90]} & +0.05 {\scriptsize[-0.16, +0.25]} & \textbf{+0.27 {\scriptsize[+0.14, +0.40]}} \\
+carpet & color$^\dagger$ (19) & 0.60 {\scriptsize[0.45, 0.76]} & 0.58 {\scriptsize[0.46, 0.71]} & 0.45 {\scriptsize[0.29, 0.63]} & \textbf{0.92} {\scriptsize[0.84, 0.97]} & -0.02 {\scriptsize[-0.26, +0.22]} & \textbf{+0.47 {\scriptsize[+0.30, +0.65]}} \\
+\midrule
+\multicolumn{6}{l}{\textit{(b) Peak-cell hit rate}} & \textit{chance} & \\
+tile & gray stroke$^\dagger$ (16) & 0.33 & \textbf{1.00} & 0.17 & 0.92 & 0.12 &  \\
+tile & glue strip$^\dagger$ (18) & 0.07 & 0.56 & 0.63 & \textbf{0.96} & 0.22 &  \\
+tile & rough$^\dagger$ (15) & 0.11 & 0.42 & 0.91 & \textbf{0.98} & 0.26 &  \\
+cable & missing cable$^\dagger$ (12) & 0.36 & \textbf{0.94} & 0.08 & 0.17 & 0.22 &  \\
+cable & missing wire$^\dagger$ (10) & 0.07 & \textbf{0.57} & 0.10 & 0.10 & 0.09 &  \\
+\midrule
+\multicolumn{6}{l}{\textit{(b) Inside / outside ratio}} & \textit{no signal} & \\
+tile & gray stroke$^\dagger$ (16) & 1.12 & \textbf{2.02} & 0.97 & 1.26 & 1.00 &  \\
+tile & glue strip$^\dagger$ (18) & 0.58 & 1.13 & 1.13 & \textbf{1.28} & 1.00 &  \\
+tile & rough$^\dagger$ (15) & 0.81 & 1.05 & 1.30 & \textbf{1.92} & 1.00 &  \\
+cable & missing cable$^\dagger$ (12) & \textbf{2.49} & 1.65 & 0.67 & 0.80 & 1.00 &  \\
+cable & missing wire$^\dagger$ (10) & \textbf{1.79} & 1.39 & 1.31 & 1.14 & 1.00 &  \\
+\midrule
+\multicolumn{6}{l}{\textit{(b) Cell AUROC}} & \textit{no signal} & \\
+tile & gray stroke$^\dagger$ (16) & 0.56 & \textbf{0.89} & -- & -- & 0.50 &  \\
+tile & glue strip$^\dagger$ (18) & 0.23 & \textbf{0.61} & -- & -- & 0.50 &  \\
+tile & rough$^\dagger$ (15) & 0.27 & \textbf{0.55} & -- & -- & 0.50 &  \\
+cable & missing cable$^\dagger$ (12) & \textbf{0.86} & 0.83 & -- & -- & 0.50 &  \\
+cable & missing wire$^\dagger$ (10) & \textbf{0.76} & 0.66 & -- & -- & 0.50 &  \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[t]\centering\small
-\caption{All defect types. Image AUROC with bootstrap 95\% CI (1000 resamples, 3 seeds averaged), MVTec AD at $128\times128$, latent 1024 for AE and VAE. AE and diffusion show the better of their mean and max scores on each row, which favours them. KL $-$ AE: paired bootstrap CI; bold = CI above 0. $^\dagger$ = defect removes fine detail. Bold AUROC = best in row.}
+\caption{All defect types. Image AUROC with bootstrap 95\% CI (1000 resamples, 3 seeds averaged), MVTec AD at $128\times128$, latent 1024 for AE and VAE. AE and diffusion show the better of their mean and max scores on each row, which favours them. KL $-$ AE and bound $-$ recon. (the diffusion bound minus diffusion reconstruction): paired bootstrap CI; bold = CI above 0. $^\dagger$ = defect removes fine detail. Bold AUROC = best in row.}
 \label{tab:all-types}
-\begin{tabular}{llccccc}\toprule
-Category & Defect type ($n$) & \makecell{AE} & \makecell{VAE KL} & \makecell{Diffusion\\recon. $t{=}50$} & \makecell{Diffusion\\bound} & KL $-$ AE \\\midrule
-tile & all defects (84) & 0.64 {\scriptsize[0.54, 0.73]} & 0.78 {\scriptsize[0.71, 0.85]} & 0.83 {\scriptsize[0.75, 0.89]} & \textbf{0.92} {\scriptsize[0.88, 0.96]} & \textbf{+0.15 {\scriptsize[+0.04, +0.25]}} \\
-tile & crack (17) & 0.89 {\scriptsize[0.78, 0.98]} & 0.74 {\scriptsize[0.59, 0.86]} & \textbf{1.00} {\scriptsize[0.99, 1.00]} & \textbf{1.00} {\scriptsize[0.99, 1.00]} & -0.15 {\scriptsize[-0.28, -0.05]} \\
-tile & glue strip$^\dagger$ (18) & 0.54 {\scriptsize[0.42, 0.67]} & 0.83 {\scriptsize[0.72, 0.93]} & 0.69 {\scriptsize[0.52, 0.84]} & \textbf{0.93} {\scriptsize[0.86, 0.98]} & \textbf{+0.29 {\scriptsize[+0.14, +0.42]}} \\
-tile & gray stroke$^\dagger$ (16) & 0.61 {\scriptsize[0.45, 0.76]} & \textbf{1.00} {\scriptsize[0.99, 1.00]} & 0.61 {\scriptsize[0.45, 0.76]} & 0.69 {\scriptsize[0.53, 0.82]} & \textbf{+0.39 {\scriptsize[+0.24, +0.54]}} \\
-tile & oil$^\dagger$ (18) & 0.58 {\scriptsize[0.44, 0.72]} & 0.66 {\scriptsize[0.51, 0.80]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & +0.08 {\scriptsize[-0.12, +0.26]} \\
-tile & rough$^\dagger$ (15) & 0.55 {\scriptsize[0.40, 0.70]} & 0.69 {\scriptsize[0.52, 0.86]} & 0.90 {\scriptsize[0.80, 0.97]} & \textbf{0.99} {\scriptsize[0.97, 1.00]} & +0.14 {\scriptsize[-0.07, +0.36]} \\
+\begin{tabular}{llcccccc}\toprule
+Category & Defect type ($n$) & \makecell{AE} & \makecell{VAE KL} & \makecell{Diffusion\\recon. $t{=}50$} & \makecell{Diffusion\\bound} & KL $-$ AE & \makecell{Bound $-$\\recon.} \\\midrule
+tile & all defects (84) & 0.64 {\scriptsize[0.54, 0.73]} & 0.78 {\scriptsize[0.71, 0.85]} & 0.83 {\scriptsize[0.75, 0.89]} & \textbf{0.92} {\scriptsize[0.88, 0.96]} & \textbf{+0.15 {\scriptsize[+0.04, +0.25]}} & \textbf{+0.09 {\scriptsize[+0.01, +0.18]}} \\
+tile & crack (17) & 0.89 {\scriptsize[0.78, 0.98]} & 0.74 {\scriptsize[0.59, 0.86]} & \textbf{1.00} {\scriptsize[0.99, 1.00]} & \textbf{1.00} {\scriptsize[0.99, 1.00]} & -0.15 {\scriptsize[-0.28, -0.05]} & +0.00 {\scriptsize[-0.01, +0.01]} \\
+tile & glue strip$^\dagger$ (18) & 0.54 {\scriptsize[0.42, 0.67]} & 0.83 {\scriptsize[0.72, 0.93]} & 0.69 {\scriptsize[0.52, 0.84]} & \textbf{0.93} {\scriptsize[0.86, 0.98]} & \textbf{+0.29 {\scriptsize[+0.14, +0.42]}} & \textbf{+0.25 {\scriptsize[+0.10, +0.42]}} \\
+tile & gray stroke$^\dagger$ (16) & 0.61 {\scriptsize[0.45, 0.76]} & \textbf{1.00} {\scriptsize[0.99, 1.00]} & 0.61 {\scriptsize[0.45, 0.76]} & 0.69 {\scriptsize[0.53, 0.82]} & \textbf{+0.39 {\scriptsize[+0.24, +0.54]}} & +0.08 {\scriptsize[-0.12, +0.27]} \\
+tile & oil$^\dagger$ (18) & 0.58 {\scriptsize[0.44, 0.72]} & 0.66 {\scriptsize[0.51, 0.80]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & +0.08 {\scriptsize[-0.12, +0.26]} & +0.00 {\scriptsize[+0.00, +0.00]} \\
+tile & rough$^\dagger$ (15) & 0.55 {\scriptsize[0.40, 0.70]} & 0.69 {\scriptsize[0.52, 0.86]} & 0.90 {\scriptsize[0.80, 0.97]} & \textbf{0.99} {\scriptsize[0.97, 1.00]} & +0.14 {\scriptsize[-0.07, +0.36]} & \textbf{+0.09 {\scriptsize[+0.02, +0.19]}} \\
 \midrule
-cable & all defects (92) & 0.68 {\scriptsize[0.59, 0.77]} & 0.63 {\scriptsize[0.56, 0.70]} & \textbf{0.82} {\scriptsize[0.76, 0.88]} & 0.69 {\scriptsize[0.60, 0.77]} & -0.05 {\scriptsize[-0.15, +0.05]} \\
-cable & bent wire (13) & 0.70 {\scriptsize[0.52, 0.85]} & 0.50 {\scriptsize[0.39, 0.62]} & \textbf{1.00} {\scriptsize[0.99, 1.00]} & 0.86 {\scriptsize[0.77, 0.93]} & -0.20 {\scriptsize[-0.39, -0.01]} \\
-cable & cable swap (12) & 0.80 {\scriptsize[0.66, 0.91]} & 0.50 {\scriptsize[0.35, 0.65]} & \textbf{0.98} {\scriptsize[0.94, 1.00]} & 0.81 {\scriptsize[0.69, 0.92]} & -0.30 {\scriptsize[-0.47, -0.13]} \\
-cable & combined (11) & 0.60 {\scriptsize[0.40, 0.77]} & 0.64 {\scriptsize[0.49, 0.78]} & \textbf{0.78} {\scriptsize[0.59, 0.94]} & 0.56 {\scriptsize[0.37, 0.75]} & +0.05 {\scriptsize[-0.19, +0.30]} \\
-cable & cut inner insulation (14) & 0.86 {\scriptsize[0.75, 0.94]} & 0.59 {\scriptsize[0.46, 0.71]} & \textbf{0.97} {\scriptsize[0.93, 1.00]} & 0.84 {\scriptsize[0.74, 0.92]} & -0.27 {\scriptsize[-0.42, -0.13]} \\
-cable & cut outer insulation (10) & 0.97 {\scriptsize[0.94, 1.00]} & 0.72 {\scriptsize[0.61, 0.81]} & \textbf{0.99} {\scriptsize[0.96, 1.00]} & 0.89 {\scriptsize[0.81, 0.95]} & -0.26 {\scriptsize[-0.38, -0.16]} \\
-cable & missing cable$^\dagger$ (12) & 0.68 {\scriptsize[0.52, 0.83]} & \textbf{0.97} {\scriptsize[0.94, 0.99]} & 0.49 {\scriptsize[0.31, 0.67]} & 0.46 {\scriptsize[0.28, 0.64]} & \textbf{+0.29 {\scriptsize[+0.13, +0.46]}} \\
-cable & missing wire$^\dagger$ (10) & 0.40 {\scriptsize[0.19, 0.62]} & \textbf{0.76} {\scriptsize[0.66, 0.87]} & 0.57 {\scriptsize[0.38, 0.74]} & 0.56 {\scriptsize[0.39, 0.71]} & \textbf{+0.36 {\scriptsize[+0.15, +0.58]}} \\
-cable & poke insulation (10) & 0.50 {\scriptsize[0.31, 0.68]} & 0.37 {\scriptsize[0.25, 0.49]} & \textbf{0.77} {\scriptsize[0.65, 0.88]} & 0.50 {\scriptsize[0.34, 0.66]} & -0.13 {\scriptsize[-0.33, +0.09]} \\
+cable & all defects (92) & 0.68 {\scriptsize[0.59, 0.77]} & 0.63 {\scriptsize[0.56, 0.70]} & \textbf{0.82} {\scriptsize[0.76, 0.88]} & 0.69 {\scriptsize[0.60, 0.77]} & -0.05 {\scriptsize[-0.15, +0.05]} & -0.14 {\scriptsize[-0.19, -0.09]} \\
+cable & bent wire (13) & 0.70 {\scriptsize[0.52, 0.85]} & 0.50 {\scriptsize[0.39, 0.62]} & \textbf{1.00} {\scriptsize[0.99, 1.00]} & 0.86 {\scriptsize[0.77, 0.93]} & -0.20 {\scriptsize[-0.39, -0.01]} & -0.14 {\scriptsize[-0.23, -0.06]} \\
+cable & cable swap (12) & 0.80 {\scriptsize[0.66, 0.91]} & 0.50 {\scriptsize[0.35, 0.65]} & \textbf{0.98} {\scriptsize[0.94, 1.00]} & 0.81 {\scriptsize[0.69, 0.92]} & -0.30 {\scriptsize[-0.47, -0.13]} & -0.16 {\scriptsize[-0.27, -0.08]} \\
+cable & combined (11) & 0.60 {\scriptsize[0.40, 0.77]} & 0.64 {\scriptsize[0.49, 0.78]} & \textbf{0.78} {\scriptsize[0.59, 0.94]} & 0.56 {\scriptsize[0.37, 0.75]} & +0.05 {\scriptsize[-0.19, +0.30]} & -0.21 {\scriptsize[-0.38, -0.04]} \\
+cable & cut inner insulation (14) & 0.86 {\scriptsize[0.75, 0.94]} & 0.59 {\scriptsize[0.46, 0.71]} & \textbf{0.97} {\scriptsize[0.93, 1.00]} & 0.84 {\scriptsize[0.74, 0.92]} & -0.27 {\scriptsize[-0.42, -0.13]} & -0.13 {\scriptsize[-0.22, -0.07]} \\
+cable & cut outer insulation (10) & 0.97 {\scriptsize[0.94, 1.00]} & 0.72 {\scriptsize[0.61, 0.81]} & \textbf{0.99} {\scriptsize[0.96, 1.00]} & 0.89 {\scriptsize[0.81, 0.95]} & -0.26 {\scriptsize[-0.38, -0.16]} & -0.09 {\scriptsize[-0.17, -0.04]} \\
+cable & missing cable$^\dagger$ (12) & 0.68 {\scriptsize[0.52, 0.83]} & \textbf{0.97} {\scriptsize[0.94, 0.99]} & 0.49 {\scriptsize[0.31, 0.67]} & 0.46 {\scriptsize[0.28, 0.64]} & \textbf{+0.29 {\scriptsize[+0.13, +0.46]}} & -0.03 {\scriptsize[-0.09, +0.04]} \\
+cable & missing wire$^\dagger$ (10) & 0.40 {\scriptsize[0.19, 0.62]} & \textbf{0.76} {\scriptsize[0.66, 0.87]} & 0.57 {\scriptsize[0.38, 0.74]} & 0.56 {\scriptsize[0.39, 0.71]} & \textbf{+0.36 {\scriptsize[+0.15, +0.58]}} & -0.01 {\scriptsize[-0.12, +0.11]} \\
+cable & poke insulation (10) & 0.50 {\scriptsize[0.31, 0.68]} & 0.37 {\scriptsize[0.25, 0.49]} & \textbf{0.77} {\scriptsize[0.65, 0.88]} & 0.50 {\scriptsize[0.34, 0.66]} & -0.13 {\scriptsize[-0.33, +0.09]} & -0.28 {\scriptsize[-0.44, -0.13]} \\
+\midrule
+carpet & all defects (89) & 0.58 {\scriptsize[0.45, 0.70]} & 0.41 {\scriptsize[0.30, 0.52]} & 0.65 {\scriptsize[0.53, 0.76]} & \textbf{0.85} {\scriptsize[0.78, 0.92]} & -0.17 {\scriptsize[-0.37, +0.04]} & \textbf{+0.20 {\scriptsize[+0.11, +0.30]}} \\
+carpet & color$^\dagger$ (19) & 0.60 {\scriptsize[0.45, 0.76]} & 0.58 {\scriptsize[0.46, 0.71]} & 0.45 {\scriptsize[0.29, 0.63]} & \textbf{0.92} {\scriptsize[0.84, 0.97]} & -0.02 {\scriptsize[-0.26, +0.22]} & \textbf{+0.47 {\scriptsize[+0.30, +0.65]}} \\
+carpet & cut (17) & 0.65 {\scriptsize[0.50, 0.81]} & 0.39 {\scriptsize[0.23, 0.54]} & 0.81 {\scriptsize[0.68, 0.92]} & \textbf{0.97} {\scriptsize[0.92, 1.00]} & -0.26 {\scriptsize[-0.52, -0.02]} & \textbf{+0.16 {\scriptsize[+0.05, +0.28]}} \\
+carpet & hole (17) & 0.78 {\scriptsize[0.64, 0.89]} & 0.50 {\scriptsize[0.35, 0.64]} & 0.83 {\scriptsize[0.68, 0.94]} & \textbf{0.96} {\scriptsize[0.90, 0.99]} & -0.28 {\scriptsize[-0.50, -0.06]} & \textbf{+0.13 {\scriptsize[+0.03, +0.25]}} \\
+carpet & metal contamination$^\dagger$ (17) & 0.23 {\scriptsize[0.12, 0.35]} & 0.28 {\scriptsize[0.15, 0.40]} & 0.51 {\scriptsize[0.35, 0.69]} & \textbf{0.78} {\scriptsize[0.64, 0.90]} & +0.05 {\scriptsize[-0.16, +0.25]} & \textbf{+0.27 {\scriptsize[+0.14, +0.40]}} \\
+carpet & thread (19) & 0.62 {\scriptsize[0.44, 0.77]} & 0.30 {\scriptsize[0.18, 0.42]} & \textbf{0.69} {\scriptsize[0.53, 0.82]} & 0.64 {\scriptsize[0.47, 0.79]} & -0.32 {\scriptsize[-0.54, -0.06]} & -0.05 {\scriptsize[-0.17, +0.07]} \\
+\midrule
+grid & all defects (57) & 0.95 {\scriptsize[0.91, 0.99]} & 0.66 {\scriptsize[0.52, 0.78]} & 1.00 {\scriptsize[1.00, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & -0.29 {\scriptsize[-0.42, -0.18]} & +0.00 {\scriptsize[+0.00, +0.00]} \\
+grid & bent (12) & 0.97 {\scriptsize[0.92, 1.00]} & 0.76 {\scriptsize[0.59, 0.90]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & -0.21 {\scriptsize[-0.37, -0.08]} & +0.00 {\scriptsize[+0.00, +0.00]} \\
+grid & broken (12) & 0.97 {\scriptsize[0.93, 1.00]} & 0.68 {\scriptsize[0.50, 0.83]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & -0.29 {\scriptsize[-0.48, -0.14]} & +0.00 {\scriptsize[+0.00, +0.00]} \\
+grid & glue (11) & 0.89 {\scriptsize[0.75, 0.99]} & 0.66 {\scriptsize[0.48, 0.83]} & 1.00 {\scriptsize[0.99, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & -0.23 {\scriptsize[-0.42, -0.04]} & +0.00 {\scriptsize[+0.00, +0.01]} \\
+grid & metal contamination$^\dagger$ (11) & 0.99 {\scriptsize[0.95, 1.00]} & 0.76 {\scriptsize[0.59, 0.89]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & -0.23 {\scriptsize[-0.39, -0.09]} & +0.00 {\scriptsize[+0.00, +0.00]} \\
+grid & thread (11) & 0.98 {\scriptsize[0.95, 1.00]} & 0.44 {\scriptsize[0.27, 0.61]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & -0.54 {\scriptsize[-0.70, -0.38]} & +0.00 {\scriptsize[+0.00, +0.00]} \\
+\midrule
+wood & all defects (60) & 0.95 {\scriptsize[0.89, 0.98]} & 0.86 {\scriptsize[0.78, 0.93]} & \textbf{0.99} {\scriptsize[0.96, 1.00]} & 0.98 {\scriptsize[0.95, 1.00]} & -0.09 {\scriptsize[-0.17, -0.02]} & -0.01 {\scriptsize[-0.03, +0.02]} \\
+wood & color (8) & 0.96 {\scriptsize[0.88, 1.00]} & 0.96 {\scriptsize[0.86, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & -0.01 {\scriptsize[-0.12, +0.10]} & +0.00 {\scriptsize[+0.00, +0.00]} \\
+wood & combined (11) & 1.00 {\scriptsize[0.99, 1.00]} & 0.84 {\scriptsize[0.61, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & -0.16 {\scriptsize[-0.38, -0.00]} & +0.00 {\scriptsize[+0.00, +0.00]} \\
+wood & hole (10) & \textbf{1.00} {\scriptsize[1.00, 1.00]} & 0.98 {\scriptsize[0.92, 1.00]} & 0.99 {\scriptsize[0.96, 1.00]} & 1.00 {\scriptsize[0.99, 1.00]} & -0.02 {\scriptsize[-0.08, +0.00]} & +0.01 {\scriptsize[-0.00, +0.04]} \\
+wood & liquid$^\dagger$ (10) & 0.91 {\scriptsize[0.79, 0.98]} & 0.66 {\scriptsize[0.43, 0.86]} & \textbf{0.92} {\scriptsize[0.82, 0.99]} & 0.89 {\scriptsize[0.75, 0.98]} & -0.24 {\scriptsize[-0.47, -0.05]} & -0.04 {\scriptsize[-0.16, +0.06]} \\
+wood & scratch (21) & 0.95 {\scriptsize[0.88, 1.00]} & 0.86 {\scriptsize[0.74, 0.96]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & 1.00 {\scriptsize[0.98, 1.00]} & -0.09 {\scriptsize[-0.20, -0.01]} & -0.00 {\scriptsize[-0.02, +0.00]} \\
+\midrule
+zipper & all defects (119) & 0.90 {\scriptsize[0.83, 0.97]} & 0.48 {\scriptsize[0.38, 0.56]} & \textbf{0.99} {\scriptsize[0.98, 1.00]} & 0.99 {\scriptsize[0.97, 1.00]} & -0.43 {\scriptsize[-0.51, -0.35]} & -0.00 {\scriptsize[-0.01, +0.01]} \\
+zipper & broken teeth (19) & 0.88 {\scriptsize[0.78, 0.97]} & 0.38 {\scriptsize[0.26, 0.50]} & 1.00 {\scriptsize[1.00, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & -0.50 {\scriptsize[-0.63, -0.38]} & +0.00 {\scriptsize[+0.00, +0.00]} \\
+zipper & combined (16) & 0.95 {\scriptsize[0.87, 1.00]} & 0.45 {\scriptsize[0.32, 0.58]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & -0.51 {\scriptsize[-0.63, -0.38]} & +0.00 {\scriptsize[+0.00, +0.00]} \\
+zipper & fabric border (17) & 0.97 {\scriptsize[0.91, 1.00]} & 0.60 {\scriptsize[0.46, 0.73]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & -0.37 {\scriptsize[-0.51, -0.25]} & +0.00 {\scriptsize[+0.00, +0.00]} \\
+zipper & fabric interior (16) & 0.73 {\scriptsize[0.57, 0.87]} & 0.49 {\scriptsize[0.36, 0.64]} & \textbf{0.93} {\scriptsize[0.84, 0.99]} & 0.92 {\scriptsize[0.81, 0.99]} & -0.24 {\scriptsize[-0.37, -0.10]} & -0.01 {\scriptsize[-0.07, +0.04]} \\
+zipper & rough (17) & 0.93 {\scriptsize[0.83, 1.00]} & 0.47 {\scriptsize[0.34, 0.59]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & -0.45 {\scriptsize[-0.57, -0.33]} & +0.00 {\scriptsize[+0.00, +0.00]} \\
+zipper & split teeth (18) & 0.94 {\scriptsize[0.85, 1.00]} & 0.45 {\scriptsize[0.32, 0.59]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & -0.49 {\scriptsize[-0.62, -0.35]} & +0.00 {\scriptsize[+0.00, +0.00]} \\
+zipper & squeezed teeth$^\dagger$ (16) & 0.91 {\scriptsize[0.81, 0.98]} & 0.49 {\scriptsize[0.36, 0.62]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & \textbf{1.00} {\scriptsize[1.00, 1.00]} & -0.41 {\scriptsize[-0.53, -0.30]} & +0.00 {\scriptsize[+0.00, +0.00]} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -69,6 +119,36 @@ cable & cut outer insulation (10) & 0.87 / 0.83 & 0.40 / 0.46 & 0.94 / 0.88 & 0.
 cable & missing cable$^\dagger$ (12) & 0.37 / 0.42 & 0.93 / 0.92 & 0.19 / 0.31 & 0.17 / 0.31 \\
 cable & missing wire$^\dagger$ (10) & 0.19 / 0.27 & 0.41 / 0.51 & 0.20 / 0.30 & 0.20 / 0.32 \\
 cable & poke insulation (10) & 0.19 / 0.31 & 0.13 / 0.26 & 0.30 / 0.47 & 0.17 / 0.31 \\
+\midrule
+carpet & all defects (89) & 0.82 / 0.86 & 0.73 / 0.87 & 0.85 / 0.87 & 0.95 / 0.89 \\
+carpet & color$^\dagger$ (19) & 0.55 / 0.62 & 0.52 / 0.65 & 0.37 / 0.58 & 0.90 / 0.81 \\
+carpet & cut (17) & 0.48 / 0.68 & 0.38 / 0.56 & 0.66 / 0.73 & 0.94 / 0.93 \\
+carpet & hole (17) & 0.71 / 0.71 & 0.45 / 0.59 & 0.77 / 0.74 & 0.93 / 0.88 \\
+carpet & metal contamination$^\dagger$ (17) & 0.27 / 0.55 & 0.29 / 0.60 & 0.37 / 0.61 & 0.64 / 0.73 \\
+carpet & thread (19) & 0.58 / 0.62 & 0.31 / 0.58 & 0.63 / 0.67 & 0.65 / 0.60 \\
+\midrule
+grid & all defects (57) & 0.97 / 0.95 & 0.83 / 0.86 & 1.00 / 1.00 & 1.00 / 1.00 \\
+grid & bent (12) & 0.92 / 0.92 & 0.67 / 0.69 & 1.00 / 1.00 & 1.00 / 1.00 \\
+grid & broken (12) & 0.94 / 0.93 & 0.57 / 0.64 & 1.00 / 1.00 & 1.00 / 1.00 \\
+grid & glue (11) & 0.82 / 0.79 & 0.50 / 0.61 & 1.00 / 0.99 & 1.00 / 1.00 \\
+grid & metal contamination$^\dagger$ (11) & 0.95 / 0.99 & 0.65 / 0.67 & 1.00 / 1.00 & 1.00 / 1.00 \\
+grid & thread (11) & 0.95 / 0.96 & 0.32 / 0.55 & 1.00 / 1.00 & 1.00 / 1.00 \\
+\midrule
+wood & all defects (60) & 0.98 / 0.95 & 0.96 / 0.88 & 1.00 / 0.97 & 0.99 / 0.97 \\
+wood & color (8) & 0.94 / 0.89 & 0.94 / 0.89 & 1.00 / 1.00 & 1.00 / 1.00 \\
+wood & combined (11) & 1.00 / 0.99 & 0.87 / 0.85 & 1.00 / 1.00 & 1.00 / 1.00 \\
+wood & hole (10) & 1.00 / 1.00 & 0.97 / 0.95 & 0.99 / 0.95 & 1.00 / 0.98 \\
+wood & liquid$^\dagger$ (10) & 0.87 / 0.80 & 0.66 / 0.60 & 0.89 / 0.82 & 0.76 / 0.82 \\
+wood & scratch (21) & 0.96 / 0.91 & 0.91 / 0.83 & 1.00 / 1.00 & 1.00 / 0.98 \\
+\midrule
+zipper & all defects (119) & 0.95 / 0.94 & 0.78 / 0.88 & 1.00 / 0.98 & 1.00 / 0.98 \\
+zipper & broken teeth (19) & 0.72 / 0.80 & 0.34 / 0.55 & 1.00 / 0.99 & 1.00 / 1.00 \\
+zipper & combined (16) & 0.86 / 0.91 & 0.32 / 0.51 & 1.00 / 1.00 & 1.00 / 1.00 \\
+zipper & fabric border (17) & 0.92 / 0.94 & 0.47 / 0.57 & 1.00 / 1.00 & 1.00 / 1.00 \\
+zipper & fabric interior (16) & 0.53 / 0.66 & 0.39 / 0.53 & 0.91 / 0.84 & 0.90 / 0.86 \\
+zipper & rough (17) & 0.76 / 0.87 & 0.35 / 0.55 & 1.00 / 1.00 & 1.00 / 1.00 \\
+zipper & split teeth (18) & 0.79 / 0.92 & 0.38 / 0.53 & 1.00 / 1.00 & 1.00 / 1.00 \\
+zipper & squeezed teeth$^\dagger$ (16) & 0.71 / 0.83 & 0.34 / 0.55 & 1.00 / 1.00 & 1.00 / 1.00 \\
 \bottomrule
 \end{tabular}
 \end{table}
