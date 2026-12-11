@@ -161,7 +161,7 @@ Source: Table 1(b) in [`results/mvtec/paper_tables.tex`](results/mvtec/paper_tab
 log2 ratio < 0 = less fine detail than what should be there. AE, diffusion and bound columns show the better of mean / max.
 
 - On grid, wood and zipper the KL is clearly *worse* than the AE (CI below 0): reconstruction already catches these (.91–1.00).
-- On carpet, nothing that reconstructs catches the two types, but the bound's max score does (+.55 [+.42, +.67] and +.32 [+.16, +.46] over the AE). Its mean score does not (.03 and .58), and the bound's carpet-wide AUROC is only .41, so this is a localized signal, not a better carpet detector.
+- On carpet, nothing that reconstructs catches the two types, but the bound's max score does (+.55 [+.42, +.67] and +.32 [+.16, +.46] over the AE). Its mean score does not (.03 and .58). Over all carpet defects the bound's max score is also the best (.85, vs. .65 for diffusion recon).
 
 Source: `results/mvtec/data/defect_types.csv`, `results/mvtec/paper_tables.tex`.
 
