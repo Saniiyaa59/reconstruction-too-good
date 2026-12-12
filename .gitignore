@@ -8,3 +8,5 @@ scc_results/
 # SCC job logs (<name>.o<jobid>[.<task>])
 *.o[0-9]*
 results/mvtec/scores/
+paper/
+paper.zip

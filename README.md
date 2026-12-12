@@ -60,6 +60,21 @@ nothing there:
 map at noise levels t = 50 to 500. The stroke is still there after denoising at t = 50 to 250.
 Cable: [missing_cable](results/mvtec/diffusion/defect_cable_missing_cable_denoise.png).*
 
+More noise does not fix this. At low t the model keeps the stroke; at high t it
+removes the stroke but repaints all the texture, so the error is high
+everywhere and the defect does not stand out:
+
+| Defect type | t = 50 | t = 100 | t = 250 | t = 500 |
+|---|---|---|---|---|
+| tile gray_stroke | .61 | .61 | .43 | .48 |
+| tile glue_strip | .69 | .64 | .59 | .65 |
+| cable missing_cable | .49 | .51 | .61 | **.83** |
+| cable missing_wire | .57 | .51 | .48 | .49 |
+| *tile crack (contrast)* | *1.00* | *.93* | *.65* | *.61* |
+| *all 15 categories* | ***.92*** | *.90* | *.84* | *.77* |
+
+Higher t helps only missing_cable, and even there the KL (.97) is better.
+
 To test this beyond examples, we measure for every one of the 73 defect types
 whether the defect has less fine detail than what should be there (see
 [Setup](#setup)). This flags 11 types. On textures, the smoother the defect,
@@ -94,6 +109,19 @@ clearly caught by one of them (bootstrap 95% CI above 0, in bold):
 - **The bound alone** catches the smooth carpet defects and tile rough, where
   the KL is no better than the AE.
 - **Both** catch glue_strip.
+
+The other 4 flagged types:
+
+| Defect type (n) | AE recon | VAE KL | KL − AE [95% CI] | Diffusion recon | Diffusion bound |
+|---|---|---|---|---|---|
+| tile oil (18) | .58 | .66 | +.08 [−.12, +.26] | 1.00 | 1.00 |
+| grid metal_contamination (11) | .99 | .76 | −.23 [−.39, −.09] | 1.00 | 1.00 |
+| wood liquid (10) | .91 | .66 | −.24 [−.47, −.05] | .92 | .89 |
+| zipper squeezed_teeth (16) | .91 | .49 | −.41 [−.53, −.30] | 1.00 | 1.00 |
+
+On carpet the bound's gain comes from its `max` score only: its `mean` score
+gives .03 on color and .58 on metal_contamination. Full 11-type table with the
+detail ratios: `results/mvtec/data/defect_types.csv`.
 
 So the failure is in the reconstruction *score*, not in the models: the
 diffusion model that copies a carpet defect still finds it unlikely. On the
@@ -144,7 +172,9 @@ from latent 256 up.
 ### 6. One model for all categories loses the KL wins
 
 A pooled AE/VAE trained on the normal images of all 15 categories reconstructs
-normal images as well as the per-category models, but the KL wins disappear:
+normal images as well as the per-category models (AE error on normal test
+images .0011 for both; test error is 38% above train error per category and
+19% above it pooled), but the KL wins disappear:
 
 | | Per category | Pooled | Pooled, category reference |
 |---|---|---|---|
@@ -162,6 +192,22 @@ collapse and the pooled encoder the rest. (Overall AUROC does not separate the
 two: the fit lifts the per-category VAE almost as much, .55 → .65, as the pooled
 one, .58 → .71.)
 
+**How the category reference is fit.** For each category, encode its training
+normals and fit a Gaussian per latent unit (mean = mean of μ; variance =
+var(μ) + mean σ²). Score the KL against it instead of N(0, I), in the same
+`kl_max` form. On all four KL-win types (mean of seeds 0–2):
+
+| | Pooled, prior | Pooled, category ref | Per category, prior | Per category, category ref |
+|---|---|---|---|---|
+| tile gray_stroke | .38 | .81 | 1.00 | .99 |
+| cable missing_cable | .53 | .69 | .97 | .96 |
+| tile glue_strip | .59 | .76 | .83 | .79 |
+| cable missing_wire | .52 | .55 | .76 | .59 |
+
+There are no CIs for this test: `category_prior.csv` stores AUROCs, not
+per-image scores. Pooled maps:
+[tile gray_stroke](results/mvtec/vae_pooled/defect_tile_gray_stroke_maps.png).
+
 ## Limits
 
 - **Few types, few categories.** The KL wins are all in tile and cable and the
@@ -174,6 +220,9 @@ one, .58 → .71.)
 - **Post-hoc rule.** The detail measure differs for textures and objects, and
   the "detail removed" threshold was set after looking at the data.
 - **t = 50 was picked on the test set** (the validation split has no defects).
+- **The bound's carpet gains rest on its `max` score;** its `mean` score does
+  not catch the carpet defects.
+- **The category-reference test has no CIs** (AUROCs only).
 - **Pooled comparison covers the AE and VAE only;** there is no pooled diffusion model.
 - **Small models at 128×128;** results may change at full resolution.
 
@@ -183,6 +232,12 @@ one, .58 → .71.)
 defect types with pixel-level masks. Images resized to 128×128 RGB. Normal
 training images are split 85/15 (train / val); the official test set (normal +
 defective) is used for evaluation.
+
+| | Train | Val | Test normal | Test defective | Defect types |
+|---|---|---|---|---|---|
+| All 15 | 3080 | 549 | 467 | 1258 | 73 |
+| tile | 195 | 35 | 33 | 84 | 5 |
+| cable | 190 | 34 | 58 | 92 | 8 |
 
 **Models.**
 
@@ -212,8 +267,10 @@ percentile of a null built from normal images (objects).
 
 **Evaluation.** Image AUROC overall and per defect type; bootstrap 95% CIs
 (1000 resamples, normal and defective images resampled separately, paired
-across methods); AP and F1-max; peak-cell hit rate on the 8×8 grid for
-localisation. Details in [results/README.md](results/README.md).
+across methods); AP and F1-max. Localisation: average each defect image's map
+to the 8×8 grid (16×16 px per cell) and check whether its hottest cell contains
+defect pixels (peak-cell hit rate; chance = share of cells touching the
+defect), plus the inside/outside ratio and cell AUROC. Details in [results/README.md](results/README.md).
 
 ## Reproducing the findings
 
@@ -266,6 +323,7 @@ in [results/README.md](results/README.md).
 │   ├── scc_mvtec_pooled_score.sh  # SCC GPU job: score the pooled models per category
 │   ├── scc_mvtec_category_prior.sh # SCC CPU job: category-reference KL, seeds 0-2
 │   └── scc_mvtec_diffusion.sh     # SCC GPU job: one diffusion model (category, seed as arguments)
+├── paper/                  # LaTeX source of the paper (make sync; make)
 ├── results/                # see results/README.md for what each file shows
 │   ├── mvtec/{data,pca,vae,vae_pooled,diffusion}/
 │   ├── mvtec/paper_tables.tex     # LaTeX tables for the paper
