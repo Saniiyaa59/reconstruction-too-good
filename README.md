@@ -32,7 +32,7 @@ VAE at latent size 1024, unless stated otherwise.
 ### 1. The best reconstructor is also the best detector
 
 The diffusion model reconstructs normal images better than the AE in all 15
-categories (about 4× lower error on average), and it beats or ties the AE in
+categories (about 3× lower error: 1.3× to 5.8× per category, median 3.0×), and it beats or ties the AE in
 every category.
 
 | | AE recon | VAE KL | Diffusion recon (t = 50) | Diffusion bound |
